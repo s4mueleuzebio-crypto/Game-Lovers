@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Competição dos namorados mais gostosos do planeta Terra</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Fredoka', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            plum: {
+              950: '#1f1621',
+              900: '#2a1f2d',
+              800: '#382a3c',
+              700: '#4a384e',
+            },
+            bee: {
+              light: '#f9a8c3',
+              dark: '#3b1f2b',
+              accent: '#f472b6',
+            },
+            panda: {
+              light: '#f5e8d7',
+              dark: '#2c2320',
+              accent: '#e2cfb5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Dark plum background with subtle hexagonal SVG pattern */
+    body {
+      background-color: #261b29;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1.5' d='M28 0l28 16.166v32.332L28 64.664 0 48.498V16.166L28 0zm0 97l28-16.166V48.498L28 32.332 0 48.498v32.336L28 97z'/%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: #f5e8d7;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth button press effect */
+    .btn-tap {
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+    }
+    .btn-tap:active {
+      transform: scale(0.95);
+      filter: brightness(0.95);
+    }
+
+    /* Subtle glass card */
+    .glass-card {
+      background: rgba(56, 42, 60, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 232, 215, 0.2);
+      border-radius: 9999px;
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Score pop animation */
+    @keyframes scorePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .score-pop {
+      animation: scorePop 0.35s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pb-16 px-3 sm:px-5">
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 max-w-[92vw]">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-2xl shadow-2xl border border-white/15 bg-plum-950/95 text-panda-light text-sm font-semibold flex items-center gap-2 text-center backdrop-blur-md"></div>
+  </div>
+
+  <!-- Confirmation Modal (never uses window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-white/15 text-center">
+      <div class="text-3xl mb-2">⚠️</div>
+      <h4 id="confirm-title" class="font-display text-lg font-bold text-panda-light mb-2">Confirmar</h4>
+      <p id="confirm-msg" class="text-sm text-panda-light/80 mb-5"></p>
+      <div class="flex gap-2.5">
+        <button id="confirm-cancel" class="btn-tap flex-1 py-2.5 rounded-xl bg-white/10 text-panda-light font-semibold text-sm">Cancelar</button>
+        <button id="confirm-ok" class="btn-tap flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <main class="w-full max-w-md pt-5">
+    <!-- Language Selector & Sync Status -->
+    <header class="flex flex-col items-center mb-6">
+      <div class="w-full flex items-center justify-between gap-2 mb-4 px-1">
+        <div id="sync-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-plum-950/70 border border-white/10 text-[11px] font-semibold text-panda-light/75">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text">Conectando...</span>
+        </div>
+        <div id="user-badge" class="text-[10px] font-mono text-panda-light/40 truncate max-w-[140px]"></div>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 p-1 rounded-full bg-plum-950/70 border border-white/10 mb-5">
+        <button onclick="setLanguage('pt')" id="lang-pt" class="btn-tap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all">Português</button>
+        <button onclick="setLanguage('en')" id="lang-en" class="btn-tap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all">English</button>
+        <button onclick="setLanguage('tl')" id="lang-tl" class="btn-tap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all">Filipino</button>
+      </div>
+
+      <h1 id="app-title" class="font-display text-2xl sm:text-3xl font-bold text-center leading-tight text-panda-light drop-shadow-md px-2">
+        Competição dos namorados mais gostosos do planeta Terra 🌍
+      </h1>
+    </header>
+
+    <!-- Player Score Cards (Clean: Name + Emoji + Score only) -->
+    <section class="grid grid-cols-2 gap-3.5 mb-5">
+      <!-- Melissa Card -->
+      <div class="bg-bee-light text-bee-dark rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center shadow-xl relative overflow-hidden">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/40 border border-bee-dark/10 flex items-center justify-center text-4xl sm:text-5xl shadow-inner mb-3">
+          🐝
+        </div>
+        <h2 class="font-display text-xl sm:text-2xl font-bold leading-none flex items-center justify-center gap-1">
+          <span>Melissa</span>
+        </h2>
+        <div class="mt-3 pt-2.5 w-full border-t border-bee-dark/10">
+          <div id="score-melissa" class="font-display text-4xl sm:text-5xl font-bold tracking-tight transition-transform duration-200">50</div>
+          <span class="text-[11px] font-bold uppercase tracking-wider opacity-60">pts</span>
+        </div>
+      </div>
+
+      <!-- Samuel Card -->
+      <div class="bg-panda-light text-panda-dark rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center shadow-xl relative overflow-hidden">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-black/5 border border-panda-dark/10 flex items-center justify-center text-4xl sm:text-5xl shadow-inner mb-3">
+          🐼
+        </div>
+        <h2 class="font-display text-xl sm:text-2xl font-bold leading-none flex items-center justify-center gap-1">
+          <span>Samuel</span>
+        </h2>
+        <div class="mt-3 pt-2.5 w-full border-t border-panda-dark/10">
+          <div id="score-samuel" class="font-display text-4xl sm:text-5xl font-bold tracking-tight transition-transform duration-200">25</div>
+          <span class="text-[11px] font-bold uppercase tracking-wider opacity-60">pts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Progress Bar & Status Message -->
+    <section class="mb-7">
+      <div class="flex justify-between text-xs font-bold mb-1.5 px-1">
+        <span id="pct-melissa" class="text-bee-light">🐝 67%</span>
+        <span id="pct-samuel" class="text-panda-light">33% 🐼</span>
+      </div>
+      <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-plum-950/80 border border-white/10 shadow-inner">
+        <div id="progress-melissa" class="h-full bg-bee-light transition-all duration-500 ease-out" style="width: 67%;"></div>
+        <div id="progress-samuel" class="h-full bg-panda-light transition-all duration-500 ease-out" style="width: 33%;"></div>
+      </div>
+      <p id="status-message" class="text-center text-xs sm:text-sm font-medium text-panda-light/85 mt-2.5"></p>
+    </section>
+
+    <!-- CHALLENGES SECTION -->
+    <section class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h3 id="challenges-heading" class="font-display text-xl font-bold text-panda-light">Quem ganhou?</h3>
+      </div>
+
+      <div id="challenges-list" class="space-y-3"></div>
+
+      <!-- Add Challenge Button -->
+      <button onclick="toggleChallengeForm()" id="btn-new-challenge" class="btn-tap mt-3 w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-white/20 hover:border-panda-light/50 text-panda-light/80 hover:text-panda-light font-semibold text-sm flex items-center justify-center gap-2 transition-colors bg-plum-950/30">
+        <span>＋</span> <span id="lbl-new-challenge">Novo desafio</span>
+      </button>
+
+      <!-- Inline Add Challenge Form -->
+      <div id="challenge-form-container" class="hidden mt-3 glass-card rounded-2xl p-4 shadow-lg">
+        <h4 id="lbl-add-challenge-title" class="font-bold text-sm mb-3 text-panda-light">Adicionar novo desafio</h4>
+        <div class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="ch-emoji" type="text" value="🔥" maxlength="2" class="w-12 text-center bg-plum-950/80 border border-white/15 rounded-xl px-2 py-2.5 text-sm text-panda-light focus:outline-none focus:border-panda-light" />
+            <input id="ch-name" type="text" placeholder="Nome do desafio" class="flex-1 bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-panda-light placeholder-white/35 focus:outline-none focus:border-panda-light" />
+          </div>
+          <input id="ch-freq" type="text" placeholder="Frequência (ex: Semanal, Mensal)" class="w-full bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-panda-light placeholder-white/35 focus:outline-none focus:border-panda-light" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label id="lbl-win-pts" class="block text-[11px] font-semibold text-panda-light/70 mb-1">Pts vencedor</label>
+              <input id="ch-win-pts" type="number" min="1" value="20" class="w-full bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2 text-sm text-panda-light focus:outline-none focus:border-panda-light" />
+            </div>
+            <div>
+              <label id="lbl-lose-pts" class="block text-[11px] font-semibold text-panda-light/70 mb-1">Pts perdedor</label>
+              <input id="ch-lose-pts" type="number" min="0" value="0" class="w-full bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2 text-sm text-panda-light focus:outline-none focus:border-panda-light" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="saveNewChallenge()" id="btn-save-challenge" class="btn-tap flex-1 bg-panda-light text-panda-dark font-bold py-2.5 rounded-xl text-sm">Salvar</button>
+            <button onclick="toggleChallengeForm(false)" id="btn-cancel-challenge" class="btn-tap px-4 bg-white/10 text-panda-light font-semibold py-2.5 rounded-xl text-sm">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIZES SECTION -->
+    <section class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h3 id="prizes-heading" class="font-display text-xl font-bold text-panda-light">Prêmios 🏆</h3>
+      </div>
+
+      <div id="prizes-list" class="space-y-3"></div>
+
+      <!-- Add Prize Button -->
+      <button onclick="openPrizeForm()" id="btn-new-prize" class="btn-tap mt-3 w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-white/20 hover:border-panda-light/50 text-panda-light/80 hover:text-panda-light font-semibold text-sm flex items-center justify-center gap-2 transition-colors bg-plum-950/30">
+        <span>＋</span> <span id="lbl-new-prize">Novo prêmio</span>
+      </button>
+
+      <!-- Inline Add/Edit Prize Form -->
+      <div id="prize-form-container" class="hidden mt-3 glass-card rounded-2xl p-4 shadow-lg">
+        <h4 id="lbl-prize-form-title" class="font-bold text-sm mb-3 text-panda-light">Adicionar novo prêmio</h4>
+        <input type="hidden" id="pr-edit-id" value="" />
+        <div class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="pr-emoji" type="text" value="🎁" maxlength="2" class="w-12 text-center bg-plum-950/80 border border-white/15 rounded-xl px-2 py-2.5 text-sm text-panda-light focus:outline-none focus:border-panda-light" />
+            <input id="pr-name" type="text" placeholder="Descrição do prêmio" class="flex-1 bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-panda-light placeholder-white/35 focus:outline-none focus:border-panda-light" />
+          </div>
+          <div>
+            <label id="lbl-prize-cost" class="block text-[11px] font-semibold text-panda-light/70 mb-1">Custo em pontos</label>
+            <input id="pr-cost" type="number" min="1" value="50" class="w-full bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2 text-sm text-panda-light focus:outline-none focus:border-panda-light" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="savePrize()" id="btn-save-prize" class="btn-tap flex-1 bg-panda-light text-panda-dark font-bold py-2.5 rounded-xl text-sm">Salvar</button>
+            <button onclick="closePrizeForm()" id="btn-cancel-prize" class="btn-tap px-4 bg-white/10 text-panda-light font-semibold py-2.5 rounded-xl text-sm">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSEQUENCES / PENALTIES SECTION -->
+    <section class="mb-8">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h3 id="consequences-heading" class="font-display text-xl font-bold text-panda-light">Consequências ⚠️</h3>
+      </div>
+
+      <div id="consequences-list" class="space-y-3"></div>
+
+      <!-- Add Consequence Button -->
+      <button onclick="openConsequenceForm()" id="btn-new-consequence" class="btn-tap mt-3 w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-rose-400/30 hover:border-rose-400/60 text-rose-200/80 hover:text-rose-100 font-semibold text-sm flex items-center justify-center gap-2 transition-colors bg-plum-950/30">
+        <span>＋</span> <span id="lbl-new-consequence">Nova consequência</span>
+      </button>
+
+      <!-- Inline Add/Edit Consequence Form -->
+      <div id="consequence-form-container" class="hidden mt-3 glass-card rounded-2xl p-4 shadow-lg border border-rose-400/20">
+        <h4 id="lbl-consequence-form-title" class="font-bold text-sm mb-3 text-panda-light">Adicionar nova consequência</h4>
+        <input type="hidden" id="cq-edit-id" value="" />
+        <div class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="cq-emoji" type="text" value="🚫" maxlength="2" class="w-12 text-center bg-plum-950/80 border border-white/15 rounded-xl px-2 py-2.5 text-sm text-panda-light focus:outline-none focus:border-rose-400" />
+            <input id="cq-name" type="text" placeholder="Descrição da consequência" class="flex-1 bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-panda-light placeholder-white/35 focus:outline-none focus:border-rose-400" />
+          </div>
+          <div>
+            <label id="lbl-consequence-pts" class="block text-[11px] font-semibold text-panda-light/70 mb-1">Pontos perdidos</label>
+            <input id="cq-pts" type="number" min="1" value="10" class="w-full bg-plum-950/80 border border-white/15 rounded-xl px-3 py-2 text-sm text-panda-light focus:outline-none focus:border-rose-400" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="saveConsequence()" id="btn-save-consequence" class="btn-tap flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl text-sm">Salvar</button>
+            <button onclick="closeConsequenceForm()" id="btn-cancel-consequence" class="btn-tap px-4 bg-white/10 text-panda-light font-semibold py-2.5 rounded-xl text-sm">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY LOG SECTION -->
+    <section class="mb-6">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h3 id="history-heading" class="font-display text-xl font-bold text-panda-light">Histórico 📜</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="undoLastAction()" id="btn-undo" class="btn-tap text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-panda-light disabled:opacity-35 disabled:pointer-events-none transition-all">
+            ↩️ <span id="lbl-undo">Desfazer</span>
+          </button>
+          <button onclick="confirmClearHistory()" id="btn-clear-history" class="btn-tap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-panda-light/70 hover:text-rose-200 transition-all">
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list" class="glass-card rounded-2xl p-3 space-y-2 max-h-64 overflow-y-auto"></div>
+    </section>
+
+    <!-- FOOTER / RESET -->
+    <footer class="text-center pt-2">
+      <button onclick="confirmReset()" id="btn-reset" class="btn-tap text-xs font-semibold px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-panda-light/70 hover:text-panda-light transition-all">
+        🔄 <span id="lbl-reset">Resetar placar (50 / 25)</span>
+      </button>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 0. FIREBASE REAL-TIME SYNC SETUP
+    // =========================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+    let unsubscribeSnapshot = null;
+
+    function updateSyncStatus(status) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      const tr = t();
+      if (!dot || !text) return;
+
+      if (status === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = tr.syncOnline || 'Sincronizado';
+      } else if (status === 'saving') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        text.textContent = tr.syncSaving || 'Salvando...';
+      } else if (status === 'offline') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        text.textContent = tr.syncOffline || 'Offline';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = tr.syncConnecting || 'Conectando...';
+      }
+    }
+
+    async function initFirebase() {
+      if (!firebaseConfig) {
+        updateSyncStatus('offline');
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (initialAuthToken) {
+          const cred = await signInWithCustomToken(auth, initialAuthToken);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          updateSyncStatus('offline');
+          return;
+        }
+
+        const badge = document.getElementById('user-badge');
+        if (badge) badge.textContent = `ID: ${currentUser.uid}`;
+
+        // Public shared path for the couple's competition
+        stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'competition', 'main');
+
+        // Seed initial state if document doesn't exist yet
+        const snap = await getDoc(stateDocRef);
+        if (!snap.exists()) {
+          await setDoc(stateDocRef, getDefaultState());
+        }
+
+        // Listen for real-time updates from both phones
+        unsubscribeSnapshot = onSnapshot(
+          stateDocRef,
+          (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              if (data && data.scores) {
+                state = {
+                  ...getDefaultState(),
+                  ...data,
+                  consequences: Array.isArray(data.consequences) ? data.consequences : getDefaultState().consequences,
+                  history: Array.isArray(data.history) ? data.history : []
+                };
+                render();
+              }
+            }
+            updateSyncStatus('online');
+          },
+          (error) => {
+            console.error('Erro no snapshot do Firestore:', error);
+            updateSyncStatus('offline');
+          }
+        );
+      } catch (err) {
+        console.error('Erro ao inicializar Firebase:', err);
+        updateSyncStatus('offline');
+      }
+    }
+
+    // =========================================================
+    // 1. INTERNATIONALIZATION (PT / EN / TL)
+    // =========================================================
+    const I18N = {
+      pt: {
+        syncConnecting: "Conectando...",
+        syncOnline: "Sincronizado",
+        syncSaving: "Salvando...",
+        syncOffline: "Offline",
+        title: "Competição dos namorados mais gostosos do planeta Terra 🌍",
+        challengesHeading: "Quem ganhou?",
+        newChallenge: "Novo desafio",
+        addChallengeTitle: "Adicionar novo desafio",
+        chNamePlaceholder: "Nome do desafio (ex: Corrida)",
+        chFreqPlaceholder: "Frequência (ex: Semanal, Mensal)",
+        winPtsLabel: "Pts vencedor",
+        losePtsLabel: "Pts perdedor",
+        save: "Salvar",
+        cancel: "Cancelar",
+        remove: "remover",
+        edit: "editar",
+        prizesHeading: "Prêmios 🏆",
+        newPrize: "Novo prêmio",
+        addPrizeTitle: "Adicionar novo prêmio",
+        editPrizeTitle: "Editar prêmio",
+        prNamePlaceholder: "Descrição do prêmio",
+        prCostLabel: "Custo em pontos",
+        redeem: "resgatar",
+        paidBySamuel: "Pago por Samuel (🐼)",
+        markPaid: "marcar pago",
+        unmarkPaid: "desmarcar pago",
+        consequencesHeading: "Consequências ⚠️",
+        newConsequence: "Nova consequência",
+        addConsequenceTitle: "Adicionar nova consequência",
+        editConsequenceTitle: "Editar consequência",
+        cqNamePlaceholder: "Descrição da consequência",
+        cqPtsLabel: "Pontos perdidos",
+        applyPenalty: "Aplicar",
+        selectPlayerLabel: "Quem sofre a consequência?",
+        historyHeading: "Histórico 📜",
+        undo: "Desfazer",
+        reset: "Resetar placar (50 / 25)",
+        emptyHistory: "Nenhuma atividade registrada ainda.",
+        tieMsg: "Empate! Alguém precisa treinar mais. 😏",
+        leadMsg: (name, diff, emoji) => `${name} está liderando por ${diff} pts! ${emoji}`,
+        winnerLoseText: (freq, w, l) => l > 0 ? `${freq} · vencedor +${w}, perdedor +${l}` : `${freq} · vencedor +${w}`,
+        logWon: (w, ch, wp, l, lp) => lp > 0
+          ? `${w} venceu ${ch} (+${wp} pts) e ${l} levou +${lp} pts`
+          : `${w} venceu ${ch} (+${wp} pts)`,
+        logRedeemed: (p, pr, cost) => `${p} resgatou "${pr}" (-${cost} pts)`,
+        logPenalty: (p, cq, pts) => `${p} sofreu "${cq}" (-${pts} pts)`,
+        toastWin: (w, pts) => `🎉 +${pts} pts para ${w}!`,
+        toastRedeem: (p, pr) => `🏆 ${p} resgatou: ${pr}!`,
+        toastNoPts: (p, need) => `😅 ${p} precisa de mais ${need} pts!`,
+        toastPenalty: (p, pts) => `⚠️ ${p} perdeu ${pts} pts!`,
+        toastUndone: "↩️ Última ação desfeita!",
+        toastReset: "🔄 Placar resetado para Melissa 50 e Samuel 25!",
+        toastCleared: "🗑️ Histórico limpo!",
+        toastFillFields: "Preencha os campos obrigatórios!",
+        confirmTitle: "Confirmar ação",
+        confirmResetMsg: "Deseja resetar os pontos para Melissa 50 pts e Samuel 25 pts?",
+        confirmClearMsg: "Deseja limpar todo o histórico?",
+        defaultChallenges: {
+          gymrats: { name: "Gym Rats", freq: "Mensal" },
+          duolingo: { name: "Duolingo", freq: "Semanal" }
+        },
+        defaultPrizes: {
+          nofood: "Sem comida industrializada por 1 semana",
+          curly: "Melissa vai ficar com cabelo cacheado por 2 semanas",
+          pfp: "Melissa escolhe a foto de perfil do Samuel por 3 semanas",
+          tourguide: "Guia turístico da viagem",
+          nosocial: "Melissa vai ficar sem usar redes sociais por um mês"
+        },
+        defaultConsequences: {
+          socialday: "Usou redes sociais durante o mês proibido (por dia)"
+        }
+      },
+      en: {
+        syncConnecting: "Connecting...",
+        syncOnline: "Synced",
+        syncSaving: "Saving...",
+        syncOffline: "Offline",
+        title: "The hottest couple on planet Earth 🌍",
+        challengesHeading: "Who won?",
+        newChallenge: "New challenge",
+        addChallengeTitle: "Add new challenge",
+        chNamePlaceholder: "Challenge name (e.g. Running)",
+        chFreqPlaceholder: "Frequency (e.g. Weekly, Monthly)",
+        winPtsLabel: "Winner pts",
+        losePtsLabel: "Loser pts",
+        save: "Save",
+        cancel: "Cancel",
+        remove: "remove",
+        edit: "edit",
+        prizesHeading: "Prizes 🏆",
+        newPrize: "New prize",
+        addPrizeTitle: "Add new prize",
+        editPrizeTitle: "Edit prize",
+        prNamePlaceholder: "Prize description",
+        prCostLabel: "Point cost",
+        redeem: "redeem",
+        paidBySamuel: "Paid by Samuel (🐼)",
+        markPaid: "mark paid",
+        unmarkPaid: "unmark paid",
+        consequencesHeading: "Consequences ⚠️",
+        newConsequence: "New consequence",
+        addConsequenceTitle: "Add new consequence",
+        editConsequenceTitle: "Edit consequence",
+        cqNamePlaceholder: "Consequence description",
+        cqPtsLabel: "Points deducted",
+        applyPenalty: "Apply",
+        selectPlayerLabel: "Who gets the penalty?",
+        historyHeading: "History 📜",
+        undo: "Undo",
+        reset: "Reset scores (50 / 25)",
+        emptyHistory: "No activity recorded yet.",
+        tieMsg: "It's a tie! Someone needs to train. 😏",
+        leadMsg: (name, diff, emoji) => `${name} is leading by ${diff} pts! ${emoji}`,
+        winnerLoseText: (freq, w, l) => l > 0 ? `${freq} · winner +${w}, loser +${l}` : `${freq} · winner +${w}`,
+        logWon: (w, ch, wp, l, lp) => lp > 0
+          ? `${w} won ${ch} (+${wp} pts) and ${l} got +${lp} pts`
+          : `${w} won ${ch} (+${wp} pts)`,
+        logRedeemed: (p, pr, cost) => `${p} redeemed "${pr}" (-${cost} pts)`,
+        logPenalty: (p, cq, pts) => `${p} suffered "${cq}" (-${pts} pts)`,
+        toastWin: (w, pts) => `🎉 +${pts} pts for ${w}!`,
+        toastRedeem: (p, pr) => `🏆 ${p} redeemed: ${pr}!`,
+        toastNoPts: (p, need) => `😅 ${p} needs ${need} more pts!`,
+        toastPenalty: (p, pts) => `⚠️ ${p} lost ${pts} pts!`,
+        toastUndone: "↩️ Last action undone!",
+        toastReset: "🔄 Scores reset to Melissa 50 & Samuel 25!",
+        toastCleared: "🗑️ History cleared!",
+        toastFillFields: "Please fill in the required fields!",
+        confirmTitle: "Confirm action",
+        confirmResetMsg: "Reset scores back to Melissa 50 pts and Samuel 25 pts?",
+        confirmClearMsg: "Clear the entire history log?",
+        defaultChallenges: {
+          gymrats: { name: "Gym Rats", freq: "Monthly" },
+          duolingo: { name: "Duolingo", freq: "Weekly" }
+        },
+        defaultPrizes: {
+          nofood: "Prohibited industrial food for one week",
+          curly: "Melissa will stay with curly hair for 2 weeks",
+          pfp: "Melissa will choose Samuel's profile picture for 3 weeks",
+          tourguide: "Tour Guide for the trip",
+          nosocial: "Melissa will stay off social media for 1 month"
+        },
+        defaultConsequences: {
+          socialday: "Used social media during the prohibited month (per day)"
+        }
+      },
+      tl: {
+        syncConnecting: "Kumokonekta...",
+        syncOnline: "Naka-sync",
+        syncSaving: "Sine-save...",
+        syncOffline: "Offline",
+        title: "Ang pinaka-hot na magkasintahan sa buong mundo 🌍",
+        challengesHeading: "Sino ang nanalo?",
+        newChallenge: "Bagong hamon",
+        addChallengeTitle: "Magdagdag ng bagong hamon",
+        chNamePlaceholder: "Pangalan ng hamon (hal: Takbo)",
+        chFreqPlaceholder: "Dalas (hal: Lingguhan, Buwanan)",
+        winPtsLabel: "Pts nanalo",
+        losePtsLabel: "Pts natalo",
+        save: "I-save",
+        cancel: "Kanselahin",
+        remove: "alisin",
+        edit: "i-edit",
+        prizesHeading: "Mga Premyo 🏆",
+        newPrize: "Bagong premyo",
+        addPrizeTitle: "Magdagdag ng bagong premyo",
+        editPrizeTitle: "I-edit ang premyo",
+        prNamePlaceholder: "Paglalarawan ng premyo",
+        prCostLabel: "Halaga sa puntos",
+        redeem: "kunin",
+        paidBySamuel: "Binayaran ni Samuel (🐼)",
+        markPaid: "markahang bayad",
+        unmarkPaid: "alisin ang bayad",
+        consequencesHeading: "Mga Parusa ⚠️",
+        newConsequence: "Bagong parusa",
+        addConsequenceTitle: "Magdagdag ng bagong parusa",
+        editConsequenceTitle: "I-edit ang parusa",
+        cqNamePlaceholder: "Paglalarawan ng parusa",
+        cqPtsLabel: "Mababawas na puntos",
+        applyPenalty: "Ilapat",
+        selectPlayerLabel: "Sino ang mapaparusahan?",
+        historyHeading: "Kasaysayan 📜",
+        undo: "I-undo",
+        reset: "I-reset ang puntos (50 / 25)",
+        emptyHistory: "Wala pang naitalang aktibidad.",
+        tieMsg: "Tabla! May kailangang mag-ensayo pa. 😏",
+        leadMsg: (name, diff, emoji) => `Nangunguna si ${name} ng ${diff} pts! ${emoji}`,
+        winnerLoseText: (freq, w, l) => l > 0 ? `${freq} · nanalo +${w}, natalo +${l}` : `${freq} · nanalo +${w}`,
+        logWon: (w, ch, wp, l, lp) => lp > 0
+          ? `Nanalo si ${w} sa ${ch} (+${wp} pts) at si ${l} ay nakakuha ng +${lp} pts`
+          : `Nanalo si ${w} sa ${ch} (+${wp} pts)`,
+        logRedeemed: (p, pr, cost) => `Kinuha ni ${p} ang "${pr}" (-${cost} pts)`,
+        logPenalty: (p, cq, pts) => `Pinatawan si ${p} ng "${cq}" (-${pts} pts)`,
+        toastWin: (w, pts) => `🎉 +${pts} pts para kay ${w}!`,
+        toastRedeem: (p, pr) => `🏆 Kinuha ni ${p}: ${pr}!`,
+        toastNoPts: (p, need) => `😅 Kailangan pa ni ${p} ng ${need} pts!`,
+        toastPenalty: (p, pts) => `⚠️ Nabawasan si ${p} ng ${pts} pts!`,
+        toastUndone: "↩️ Na-undo ang huling aksyon!",
+        toastReset: "🔄 Na-reset ang puntos sa Melissa 50 at Samuel 25!",
+        toastCleared: "🗑️ Nabura na ang kasaysayan!",
+        toastFillFields: "Punan ang mga kinakailangang field!",
+        confirmTitle: "Kumpirmahin ang aksyon",
+        confirmResetMsg: "I-reset ang puntos pabalik sa Melissa 50 pts at Samuel 25 pts?",
+        confirmClearMsg: "Burahin ang buong kasaysayan?",
+        defaultChallenges: {
+          gymrats: { name: "Gym Rats", freq: "Buwanan" },
+          duolingo: { name: "Duolingo", freq: "Lingguhan" }
+        },
+        defaultPrizes: {
+          nofood: "Bawal ang processed food sa loob ng 1 linggo",
+          curly: "Magpapakulot ng buhok si Melissa ng 2 linggo",
+          pfp: "Pipiliin ni Melissa ang profile picture ni Samuel ng 3 linggo",
+          tourguide: "Tour Guide para sa biyahe",
+          nosocial: "Hindi gagamit ng social media si Melissa ng 1 buwan"
+        },
+        defaultConsequences: {
+          socialday: "Gumamit ng social media sa ipinagbabawal na buwan (bawat araw)"
+        }
+      }
+    };
+
+    // =========================================================
+    // 2. DEFAULT STATE & FIRESTORE PERSISTENCE
+    // =========================================================
+    function getDefaultState() {
+      return {
+        lang: 'pt',
+        scores: {
+          melissa: 50,
+          samuel: 25
+        },
+        challenges: [
+          { id: 'ch_gymrats', i18nKey: 'gymrats', emoji: '🏋️', customName: 'Gym Rats', customFreq: 'Mensal', winPts: 100, losePts: 10 },
+          { id: 'ch_duolingo', i18nKey: 'duolingo', emoji: '🦉', customName: 'Duolingo', customFreq: 'Semanal', winPts: 10, losePts: 0 }
+        ],
+        prizes: [
+          { id: 'pr_nofood', i18nKey: 'nofood', emoji: '🥗', customName: 'Sem comida industrializada por 1 semana', cost: 20, paidBySamuel: false },
+          { id: 'pr_curly', i18nKey: 'curly', emoji: '🌀', customName: 'Melissa vai ficar com cabelo cacheado por 2 semanas', cost: 100, paidBySamuel: false },
+          { id: 'pr_pfp', i18nKey: 'pfp', emoji: '📸', customName: 'Melissa escolhe a foto de perfil do Samuel por 3 semanas', cost: 50, paidBySamuel: false },
+          { id: 'pr_tourguide', i18nKey: 'tourguide', emoji: '🗺️', customName: 'Guia turístico da viagem', cost: 400, paidBySamuel: false },
+          { id: 'pr_nosocial', i18nKey: 'nosocial', emoji: '📵', customName: 'Melissa vai ficar sem usar redes sociais por um mês', cost: 75, paidBySamuel: true }
+        ],
+        consequences: [
+          { id: 'cq_socialday', i18nKey: 'socialday', emoji: '📱', customName: 'Usou redes sociais durante o mês proibido (por dia)', pts: 10, selectedPlayer: 'melissa' }
+        ],
+        history: [
+          {
+            id: 'log_init_nosocial',
+            type: 'prize',
+            player: 'samuel',
+            cost: 75,
+            prizeId: 'pr_nosocial',
+            i18nKey: 'nosocial',
+            customName: 'Melissa vai ficar sem usar redes sociais por um mês',
+            timestamp: new Date().toISOString()
+          }
+        ]
+      };
+    }
+
+    let state = getDefaultState();
+
+    async function saveState() {
+      if (!currentUser || !stateDocRef) return;
+      try {
+        updateSyncStatus('saving');
+        await setDoc(stateDocRef, state);
+        updateSyncStatus('online');
+      } catch (e) {
+        console.warn('Erro ao salvar no Firestore:', e);
+        updateSyncStatus('offline');
+      }
+    }
+
+    function t() {
+      return I18N[state.lang] || I18N.pt;
+    }
+
+    // =========================================================
+    // 3. UI HELPERS (TOAST, MODAL, CONFETTI)
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      inner.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
+    }
+
+    function openConfirm(msg, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      const tr = t();
+      document.getElementById('confirm-title').textContent = tr.confirmTitle;
+      document.getElementById('confirm-msg').textContent = msg;
+      document.getElementById('confirm-cancel').textContent = tr.cancel;
+      document.getElementById('confirm-ok').textContent = 'OK';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirm-cancel').onclick = close;
+      document.getElementById('confirm-ok').onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    // Lightweight canvas confetti
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function fireConfetti() {
+      const colors = ['#f9a8c3', '#f5e8d7', '#facc15', '#fb7185', '#a78bfa', '#34d399'];
+      for (let i = 0; i < 65; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+          y: window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() * -12) - 4,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 14,
+          alpha: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.rot += p.vrot;
+        p.alpha -= 0.012;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 20);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    function popScore(player) {
+      const el = document.getElementById(`score-${player}`);
+      if (!el) return;
+      el.classList.remove('score-pop');
+      void el.offsetWidth;
+      el.classList.add('score-pop');
+    }
+
+    // =========================================================
+    // 4. ACTIONS (exposed on window for inline onclick handlers)
+    // =========================================================
+    window.setLanguage = function (lang) {
+      state.lang = lang;
+      render();
+      saveState();
+    };
+
+    window.winChallenge = function (challengeId, winner) {
+      const ch = state.challenges.find(c => c.id === challengeId);
+      if (!ch) return;
+      const loser = winner === 'melissa' ? 'samuel' : 'melissa';
+      state.scores[winner] += ch.winPts;
+      if (ch.losePts > 0) {
+        state.scores[loser] += ch.losePts;
+      }
+
+      state.history.unshift({
+        id: 'log_' + Date.now(),
+        type: 'challenge',
+        challengeId: ch.id,
+        i18nKey: ch.i18nKey || null,
+        customName: ch.customName,
+        winner,
+        loser,
+        winPts: ch.winPts,
+        losePts: ch.losePts,
+        timestamp: new Date().toISOString()
+      });
+
+      render();
+      popScore(winner);
+      if (ch.losePts > 0) popScore(loser);
+      fireConfetti();
+      const wName = winner === 'melissa' ? 'Melissa' : 'Samuel';
+      showToast(t().toastWin(wName, ch.winPts));
+      saveState();
+    };
+
+    window.removeChallenge = function (id) {
+      state.challenges = state.challenges.filter(c => c.id !== id);
+      render();
+      saveState();
+    };
+
+    window.toggleChallengeForm = function (show) {
+      const container = document.getElementById('challenge-form-container');
+      const isHidden = container.classList.contains('hidden');
+      const shouldShow = typeof show === 'boolean' ? show : isHidden;
+      container.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) document.getElementById('ch-name').focus();
+    };
+
+    window.saveNewChallenge = function () {
+      const emoji = document.getElementById('ch-emoji').value.trim() || '🔥';
+      const name = document.getElementById('ch-name').value.trim();
+      const freq = document.getElementById('ch-freq').value.trim() || t().defaultChallenges.duolingo.freq;
+      const winPts = parseInt(document.getElementById('ch-win-pts').value, 10) || 10;
+      const losePts = parseInt(document.getElementById('ch-lose-pts').value, 10) || 0;
+
+      if (!name) {
+        showToast(t().toastFillFields);
+        return;
+      }
+
+      state.challenges.push({
+        id: 'ch_' + Date.now(),
+        i18nKey: null,
+        emoji,
+        customName: name,
+        customFreq: freq,
+        winPts,
+        losePts
+      });
+
+      document.getElementById('ch-name').value = '';
+      document.getElementById('ch-freq').value = '';
+      window.toggleChallengeForm(false);
+      render();
+      saveState();
+    };
+
+    window.redeemPrize = function (prizeId, player) {
+      const pr = state.prizes.find(p => p.id === prizeId);
+      if (!pr) return;
+      const pName = player === 'melissa' ? 'Melissa' : 'Samuel';
+      const prName = pr.i18nKey && t().defaultPrizes[pr.i18nKey] ? t().defaultPrizes[pr.i18nKey] : pr.customName;
+
+      if (state.scores[player] < pr.cost) {
+        const need = pr.cost - state.scores[player];
+        showToast(t().toastNoPts(pName, need));
+        return;
+      }
+
+      state.scores[player] -= pr.cost;
+      state.history.unshift({
+        id: 'log_' + Date.now(),
+        type: 'prize',
+        player,
+        cost: pr.cost,
+        prizeId: pr.id,
+        i18nKey: pr.i18nKey || null,
+        customName: pr.customName,
+        timestamp: new Date().toISOString()
+      });
+
+      render();
+      popScore(player);
+      fireConfetti();
+      showToast(t().toastRedeem(pName, prName));
+      saveState();
+    };
+
+    window.togglePrizePaid = function (prizeId) {
+      const pr = state.prizes.find(p => p.id === prizeId);
+      if (!pr) return;
+      pr.paidBySamuel = !pr.paidBySamuel;
+      render();
+      saveState();
+    };
+
+    window.openPrizeForm = function (prizeId = null) {
+      const container = document.getElementById('prize-form-container');
+      const titleEl = document.getElementById('lbl-prize-form-title');
+      const tr = t();
+      if (prizeId) {
+        const pr = state.prizes.find(p => p.id === prizeId);
+        if (!pr) return;
+        document.getElementById('pr-edit-id').value = pr.id;
+        document.getElementById('pr-emoji').value = pr.emoji;
+        document.getElementById('pr-name').value = pr.i18nKey && tr.defaultPrizes[pr.i18nKey] ? tr.defaultPrizes[pr.i18nKey] : pr.customName;
+        document.getElementById('pr-cost').value = pr.cost;
+        titleEl.textContent = tr.editPrizeTitle;
+      } else {
+        document.getElementById('pr-edit-id').value = '';
+        document.getElementById('pr-emoji').value = '🎁';
+        document.getElementById('pr-name').value = '';
+        document.getElementById('pr-cost').value = 50;
+        titleEl.textContent = tr.addPrizeTitle;
+      }
+      container.classList.remove('hidden');
+      document.getElementById('pr-name').focus();
+    };
+
+    window.closePrizeForm = function () {
+      document.getElementById('prize-form-container').classList.add('hidden');
+    };
+
+    window.savePrize = function () {
+      const editId = document.getElementById('pr-edit-id').value;
+      const emoji = document.getElementById('pr-emoji').value.trim() || '🎁';
+      const name = document.getElementById('pr-name').value.trim();
+      const cost = parseInt(document.getElementById('pr-cost').value, 10) || 10;
+
+      if (!name) {
+        showToast(t().toastFillFields);
+        return;
+      }
+
+      if (editId) {
+        const pr = state.prizes.find(p => p.id === editId);
+        if (pr) {
+          pr.emoji = emoji;
+          pr.customName = name;
+          pr.i18nKey = null;
+          pr.cost = cost;
+        }
+      } else {
+        state.prizes.push({
+          id: 'pr_' + Date.now(),
+          i18nKey: null,
+          emoji,
+          customName: name,
+          cost,
+          paidBySamuel: false
+        });
+      }
+
+      window.closePrizeForm();
+      render();
+      saveState();
+    };
+
+    window.removePrize = function (id) {
+      state.prizes = state.prizes.filter(p => p.id !== id);
+      render();
+      saveState();
+    };
+
+    window.setConsequencePlayer = function (cqId, player) {
+      const cq = state.consequences.find(c => c.id === cqId);
+      if (!cq) return;
+      cq.selectedPlayer = player;
+      render();
+      saveState();
+    };
+
+    window.applyConsequence = function (cqId) {
+      const cq = state.consequences.find(c => c.id === cqId);
+      if (!cq) return;
+      const player = cq.selectedPlayer || 'melissa';
+      const pName = player === 'melissa' ? 'Melissa' : 'Samuel';
+      const prevScore = state.scores[player];
+      const newScore = Math.max(0, prevScore - cq.pts);
+      const actualDeducted = prevScore - newScore;
+      state.scores[player] = newScore;
+
+      state.history.unshift({
+        id: 'log_' + Date.now(),
+        type: 'penalty',
+        player,
+        pts: cq.pts,
+        actualDeducted,
+        consequenceId: cq.id,
+        i18nKey: cq.i18nKey || null,
+        customName: cq.customName,
+        timestamp: new Date().toISOString()
+      });
+
+      render();
+      popScore(player);
+      showToast(t().toastPenalty(pName, actualDeducted));
+      saveState();
+    };
+
+    window.openConsequenceForm = function (cqId = null) {
+      const container = document.getElementById('consequence-form-container');
+      const titleEl = document.getElementById('lbl-consequence-form-title');
+      const tr = t();
+      if (cqId) {
+        const cq = state.consequences.find(c => c.id === cqId);
+        if (!cq) return;
+        document.getElementById('cq-edit-id').value = cq.id;
+        document.getElementById('cq-emoji').value = cq.emoji;
+        document.getElementById('cq-name').value = cq.i18nKey && tr.defaultConsequences[cq.i18nKey] ? tr.defaultConsequences[cq.i18nKey] : cq.customName;
+        document.getElementById('cq-pts').value = cq.pts;
+        titleEl.textContent = tr.editConsequenceTitle;
+      } else {
+        document.getElementById('cq-edit-id').value = '';
+        document.getElementById('cq-emoji').value = '🚫';
+        document.getElementById('cq-name').value = '';
+        document.getElementById('cq-pts').value = 10;
+        titleEl.textContent = tr.addConsequenceTitle;
+      }
+      container.classList.remove('hidden');
+      document.getElementById('cq-name').focus();
+    };
+
+    window.closeConsequenceForm = function () {
+      document.getElementById('consequence-form-container').classList.add('hidden');
+    };
+
+    window.saveConsequence = function () {
+      const editId = document.getElementById('cq-edit-id').value;
+      const emoji = document.getElementById('cq-emoji').value.trim() || '⚠️';
+      const name = document.getElementById('cq-name').value.trim();
+      const pts = parseInt(document.getElementById('cq-pts').value, 10) || 10;
+
+      if (!name) {
+        showToast(t().toastFillFields);
+        return;
+      }
+
+      if (editId) {
+        const cq = state.consequences.find(c => c.id === editId);
+        if (cq) {
+          cq.emoji = emoji;
+          cq.customName = name;
+          cq.i18nKey = null;
+          cq.pts = pts;
+        }
+      } else {
+        state.consequences.push({
+          id: 'cq_' + Date.now(),
+          i18nKey: null,
+          emoji,
+          customName: name,
+          pts,
+          selectedPlayer: 'melissa'
+        });
+      }
+
+      window.closeConsequenceForm();
+      render();
+      saveState();
+    };
+
+    window.removeConsequence = function (id) {
+      state.consequences = state.consequences.filter(c => c.id !== id);
+      render();
+      saveState();
+    };
+
+    window.undoLastAction = function () {
+      if (state.history.length === 0) return;
+      const last = state.history.shift();
+      if (last.type === 'challenge') {
+        state.scores[last.winner] = Math.max(0, state.scores[last.winner] - last.winPts);
+        if (last.losePts > 0) {
+          state.scores[last.loser] = Math.max(0, state.scores[last.loser] - last.losePts);
+        }
+      } else if (last.type === 'prize') {
+        state.scores[last.player] += last.cost;
+      } else if (last.type === 'penalty') {
+        const refund = typeof last.actualDeducted === 'number' ? last.actualDeducted : last.pts;
+        state.scores[last.player] += refund;
+      }
+      render();
+      showToast(t().toastUndone);
+      saveState();
+    };
+
+    window.confirmClearHistory = function () {
+      if (state.history.length === 0) return;
+      openConfirm(t().confirmClearMsg, () => {
+        state.history = [];
+        render();
+        showToast(t().toastCleared);
+        saveState();
+      });
+    };
+
+    window.confirmReset = function () {
+      openConfirm(t().confirmResetMsg, () => {
+        state.scores = { melissa: 50, samuel: 25 };
+        state.history = [
+          {
+            id: 'log_init_nosocial',
+            type: 'prize',
+            player: 'samuel',
+            cost: 75,
+            prizeId: 'pr_nosocial',
+            i18nKey: 'nosocial',
+            customName: 'Melissa vai ficar sem usar redes sociais por um mês',
+            timestamp: new Date().toISOString()
+          }
+        ];
+        render();
+        showToast(t().toastReset);
+        saveState();
+      });
+    };
+
+    // =========================================================
+    // 5. RENDER
+    // =========================================================
+    function formatTime(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return '';
+      }
+    }
+
+    function render() {
+      const tr = t();
+
+      // Update sync text if already connected
+      const syncText = document.getElementById('sync-text');
+      const syncDot = document.getElementById('sync-dot');
+      if (syncText && syncDot) {
+        if (syncDot.classList.contains('bg-emerald-400')) syncText.textContent = tr.syncOnline;
+        else if (syncDot.classList.contains('bg-sky-400')) syncText.textContent = tr.syncSaving;
+        else if (syncDot.classList.contains('bg-rose-400')) syncText.textContent = tr.syncOffline;
+        else syncText.textContent = tr.syncConnecting;
+      }
+
+      // Language pill active state
+      ['pt', 'en', 'tl'].forEach(l => {
+        const btn = document.getElementById(`lang-${l}`);
+        if (l === state.lang) {
+          btn.className = 'btn-tap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-panda-light text-panda-dark shadow-md transition-all';
+        } else {
+          btn.className = 'btn-tap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-panda-light/75 hover:text-panda-light transition-all';
+        }
+      });
+
+      // Headings & labels
+      document.getElementById('app-title').textContent = tr.title;
+      document.getElementById('challenges-heading').textContent = tr.challengesHeading;
+      document.getElementById('lbl-new-challenge').textContent = tr.newChallenge;
+      document.getElementById('lbl-add-challenge-title').textContent = tr.addChallengeTitle;
+      document.getElementById('ch-name').placeholder = tr.chNamePlaceholder;
+      document.getElementById('ch-freq').placeholder = tr.chFreqPlaceholder;
+      document.getElementById('lbl-win-pts').textContent = tr.winPtsLabel;
+      document.getElementById('lbl-lose-pts').textContent = tr.losePtsLabel;
+      document.getElementById('btn-save-challenge').textContent = tr.save;
+      document.getElementById('btn-cancel-challenge').textContent = tr.cancel;
+
+      document.getElementById('prizes-heading').textContent = tr.prizesHeading;
+      document.getElementById('lbl-new-prize').textContent = tr.newPrize;
+      document.getElementById('pr-name').placeholder = tr.prNamePlaceholder;
+      document.getElementById('lbl-prize-cost').textContent = tr.prCostLabel;
+      document.getElementById('btn-save-prize').textContent = tr.save;
+      document.getElementById('btn-cancel-prize').textContent = tr.cancel;
+
+      document.getElementById('consequences-heading').textContent = tr.consequencesHeading;
+      document.getElementById('lbl-new-consequence').textContent = tr.newConsequence;
+      document.getElementById('cq-name').placeholder = tr.cqNamePlaceholder;
+      document.getElementById('lbl-consequence-pts').textContent = tr.cqPtsLabel;
+      document.getElementById('btn-save-consequence').textContent = tr.save;
+      document.getElementById('btn-cancel-consequence').textContent = tr.cancel;
+
+      document.getElementById('history-heading').textContent = tr.historyHeading;
+      document.getElementById('lbl-undo').textContent = tr.undo;
+      document.getElementById('lbl-reset').textContent = tr.reset;
+      document.getElementById('btn-undo').disabled = state.history.length === 0;
+
+      // Scores & Progress Bar
+      const m = state.scores.melissa;
+      const s = state.scores.samuel;
+      document.getElementById('score-melissa').textContent = m;
+      document.getElementById('score-samuel').textContent = s;
+
+      const total = m + s;
+      const pctM = total === 0 ? 50 : Math.round((m / total) * 100);
+      const pctS = total === 0 ? 50 : 100 - pctM;
+      document.getElementById('pct-melissa').textContent = `🐝 ${pctM}%`;
+      document.getElementById('pct-samuel').textContent = `${pctS}% 🐼`;
+      document.getElementById('progress-melissa').style.width = `${pctM}%`;
+      document.getElementById('progress-samuel').style.width = `${pctS}%`;
+
+      const statusEl = document.getElementById('status-message');
+      if (m === s) {
+        statusEl.textContent = tr.tieMsg;
+      } else if (m > s) {
+        statusEl.textContent = tr.leadMsg('Melissa', m - s, '🐝');
+      } else {
+        statusEl.textContent = tr.leadMsg('Samuel', s - m, '🐼');
+      }
+
+      // Render Challenges
+      const chList = document.getElementById('challenges-list');
+      chList.innerHTML = state.challenges.map(ch => {
+        const name = ch.i18nKey && tr.defaultChallenges[ch.i18nKey] ? tr.defaultChallenges[ch.i18nKey].name : ch.customName;
+        const freq = ch.i18nKey && tr.defaultChallenges[ch.i18nKey] ? tr.defaultChallenges[ch.i18nKey].freq : ch.customFreq;
+        return `
+          <div class="glass-card rounded-2xl p-4 shadow-md">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${ch.emoji}</span>
+                <span class="font-display font-bold text-base sm:text-lg text-panda-light">${name}</span>
+              </div>
+              <span class="text-[11px] font-medium text-panda-light/70 text-right leading-tight">
+                ${tr.winnerLoseText(freq, ch.winPts, ch.losePts)}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="winChallenge('${ch.id}', 'melissa')" class="btn-tap bg-bee-light text-bee-dark font-bold py-2.5 px-3 rounded-xl text-sm flex items-center justify-center gap-1.5 shadow-sm">
+                <span>🐝</span><span>Melissa</span>
+              </button>
+              <button onclick="winChallenge('${ch.id}', 'samuel')" class="btn-tap bg-panda-light text-panda-dark font-bold py-2.5 px-3 rounded-xl text-sm flex items-center justify-center gap-1.5 shadow-sm">
+                <span>🐼</span><span>Samuel</span>
+              </button>
+            </div>
+            <div class="flex justify-end mt-2.5">
+              <button onclick="removeChallenge('${ch.id}')" class="text-[11px] font-medium text-panda-light/45 hover:text-rose-300 transition-colors">${tr.remove}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Prizes
+      const prList = document.getElementById('prizes-list');
+      prList.innerHTML = state.prizes.map(pr => {
+        const name = pr.i18nKey && tr.defaultPrizes[pr.i18nKey] ? tr.defaultPrizes[pr.i18nKey] : pr.customName;
+        const paidBadge = pr.paidBySamuel
+          ? `<div class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold">✅ ${tr.paidBySamuel}</div>`
+          : '';
+        return `
+          <div class="glass-card rounded-2xl p-4 shadow-md ${pr.paidBySamuel ? 'border-emerald-400/30' : ''}">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <div class="flex items-start gap-2">
+                  <span class="text-xl leading-none mt-0.5">${pr.emoji}</span>
+                  <span class="font-semibold text-sm sm:text-base text-panda-light leading-snug">${name}</span>
+                </div>
+                ${paidBadge}
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-plum-950/70 border border-white/10 text-panda-light/90">${pr.cost} pts</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="redeemPrize('${pr.id}', 'melissa')" class="btn-tap bg-bee-light text-bee-dark font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm">
+                <span>🐝</span><span>${tr.redeem}</span>
+              </button>
+              <button onclick="redeemPrize('${pr.id}', 'samuel')" class="btn-tap bg-panda-light text-panda-dark font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm">
+                <span>🐼</span><span>${tr.redeem}</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between mt-2.5">
+              <button onclick="togglePrizePaid('${pr.id}')" class="text-[11px] font-medium text-emerald-300/75 hover:text-emerald-200 transition-colors">
+                ${pr.paidBySamuel ? tr.unmarkPaid : tr.markPaid}
+              </button>
+              <div class="flex items-center gap-3">
+                <button onclick="openPrizeForm('${pr.id}')" class="text-[11px] font-medium text-panda-light/45 hover:text-panda-light transition-colors">${tr.edit}</button>
+                <button onclick="removePrize('${pr.id}')" class="text-[11px] font-medium text-panda-light/45 hover:text-rose-300 transition-colors">${tr.remove}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Consequences
+      const cqList = document.getElementById('consequences-list');
+      cqList.innerHTML = state.consequences.map(cq => {
+        const name = cq.i18nKey && tr.defaultConsequences[cq.i18nKey] ? tr.defaultConsequences[cq.i18nKey] : cq.customName;
+        const sel = cq.selectedPlayer || 'melissa';
+        const mActive = sel === 'melissa'
+          ? 'bg-bee-light text-bee-dark font-bold ring-2 ring-bee-light/60'
+          : 'bg-plum-950/60 text-panda-light/70 border border-white/10';
+        const sActive = sel === 'samuel'
+          ? 'bg-panda-light text-panda-dark font-bold ring-2 ring-panda-light/60'
+          : 'bg-plum-950/60 text-panda-light/70 border border-white/10';
+        return `
+          <div class="glass-card rounded-2xl p-4 shadow-md border border-rose-400/20">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="text-xl leading-none mt-0.5">${cq.emoji}</span>
+                <span class="font-semibold text-sm sm:text-base text-panda-light leading-snug">${name}</span>
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/30 text-rose-200">-${cq.pts} pts</span>
+            </div>
+            <p class="text-[11px] font-medium text-panda-light/65 mb-2">${tr.selectPlayerLabel}</p>
+            <div class="flex gap-2">
+              <button onclick="setConsequencePlayer('${cq.id}', 'melissa')" class="btn-tap flex-1 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1 transition-all ${mActive}">
+                <span>🐝</span><span>Melissa</span>
+              </button>
+              <button onclick="setConsequencePlayer('${cq.id}', 'samuel')" class="btn-tap flex-1 py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1 transition-all ${sActive}">
+                <span>🐼</span><span>Samuel</span>
+              </button>
+              <button onclick="applyConsequence('${cq.id}')" class="btn-tap px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs sm:text-sm shadow-sm">
+                ${tr.applyPenalty}
+              </button>
+            </div>
+            <div class="flex justify-end items-center gap-3 mt-2.5">
+              <button onclick="openConsequenceForm('${cq.id}')" class="text-[11px] font-medium text-panda-light/45 hover:text-panda-light transition-colors">${tr.edit}</button>
+              <button onclick="removeConsequence('${cq.id}')" class="text-[11px] font-medium text-panda-light/45 hover:text-rose-300 transition-colors">${tr.remove}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render History Log
+      const histList = document.getElementById('history-list');
+      if (state.history.length === 0) {
+        histList.innerHTML = `<p class="text-center text-xs text-panda-light/50 py-4">${tr.emptyHistory}</p>`;
+      } else {
+        histList.innerHTML = state.history.map(item => {
+          let icon = '•';
+          let desc = '';
+          if (item.type === 'challenge') {
+            icon = '🏆';
+            const chName = item.i18nKey && tr.defaultChallenges[item.i18nKey]
+              ? tr.defaultChallenges[item.i18nKey].name
+              : item.customName;
+            const wName = item.winner === 'melissa' ? 'Melissa' : 'Samuel';
+            const lName = item.loser === 'melissa' ? 'Melissa' : 'Samuel';
+            desc = tr.logWon(wName, chName, item.winPts, lName, item.losePts);
+          } else if (item.type === 'prize') {
+            icon = '🎁';
+            const prName = item.i18nKey && tr.defaultPrizes[item.i18nKey]
+              ? tr.defaultPrizes[item.i18nKey]
+              : item.customName;
+            const pName = item.player === 'melissa' ? 'Melissa' : 'Samuel';
+            desc = tr.logRedeemed(pName, prName, item.cost);
+          } else if (item.type === 'penalty') {
+            icon = '⚠️';
+            const cqName = item.i18nKey && tr.defaultConsequences[item.i18nKey]
+              ? tr.defaultConsequences[item.i18nKey]
+              : item.customName;
+            const pName = item.player === 'melissa' ? 'Melissa' : 'Samuel';
+            const lost = typeof item.actualDeducted === 'number' ? item.actualDeducted : item.pts;
+            desc = tr.logPenalty(pName, cqName, lost);
+          }
+          return `
+            <div class="flex items-start justify-between gap-2.5 text-xs bg-plum-950/50 border border-white/5 rounded-xl px-3 py-2">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="mt-0.5">${icon}</span>
+                <span class="text-panda-light/90 leading-snug">${desc}</span>
+              </div>
+              <span class="shrink-0 text-[10px] text-panda-light/40 mt-0.5">${formatTime(item.timestamp)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Initial render & connect to Firebase
+    render();
+    initFirebase();
+  </script>
+</body>
+</html>

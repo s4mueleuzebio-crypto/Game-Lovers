@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="44" fill="#261b29"/>
+  <circle cx="72" cy="96" r="34" fill="#f9a8c3"/>
+  <circle cx="120" cy="96" r="34" fill="#f5e8d7"/>
+  <text x="72" y="106" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#3b1f2b">M</text>
+  <text x="120" y="106" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#2c2320">S</text>
+</svg>

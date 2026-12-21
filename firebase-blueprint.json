@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "LocalizedTitle": {
+      "title": "LocalizedTitle",
+      "description": "Required title in Portuguese, English, and Filipino.",
+      "type": "object",
+      "properties": {
+        "pt": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tl": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["pt", "en", "tl"]
+    },
+    "LocalizedDescription": {
+      "title": "LocalizedDescription",
+      "description": "Optional description in Portuguese, English, and Filipino.",
+      "type": "object",
+      "properties": {
+        "pt": { "type": "string", "maxLength": 240 },
+        "en": { "type": "string", "maxLength": 240 },
+        "tl": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["pt", "en", "tl"]
+    },
+    "GameState": {
+      "title": "GameState",
+      "description": "Live scoreboard and single-step undo snapshot.",
+      "type": "object",
+      "properties": {
+        "scores": { "type": "object" },
+        "lastUndo": { "type": "object" },
+        "updatedAt": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedByName": { "type": "string", "minLength": 1, "maxLength": 60 }
+      },
+      "required": ["scores", "lastUndo", "updatedAt", "updatedBy", "updatedByName"]
+    },
+    "GameItem": {
+      "title": "GameItem",
+      "description": "Challenge, reward, or penalty item with trilingual copy and icon.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["challenge", "reward", "penalty"] },
+        "emoji": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "title": { "$ref": "#/entities/LocalizedTitle" },
+        "description": { "$ref": "#/entities/LocalizedDescription" },
+        "points": { "type": "integer" },
+        "losePoints": { "type": "integer" },
+        "frequency": { "type": "string", "enum": ["anytime", "daily", "weekly", "monthly"] },
+        "paid": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": [
+        "category", "emoji", "title", "description", "points",
+        "losePoints", "frequency", "paid",
+        "createdBy", "createdByName", "createdAt", "updatedAt"
+      ]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Immutable audit log entry for every game action.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "challenge_awarded",
+            "reward_redeemed",
+            "penalty_applied",
+            "item_added",
+            "item_edited",
+            "item_deleted",
+            "reward_paid_toggled",
+            "undo",
+            "reset_scores",
+            "reset_all"
+          ]
+        },
+        "actorId": { "type": "string", "enum": ["melissa", "samuel"] },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "targetPlayer": { "type": "string", "enum": ["melissa", "samuel"] },
+        "delta": { "type": "integer" },
+        "secondaryPlayer": { "type": "string", "enum": ["melissa", "samuel"] },
+        "secondaryDelta": { "type": "integer" },
+        "category": { "type": "string", "enum": ["challenge", "reward", "penalty"] },
+        "itemTitle": { "$ref": "#/entities/LocalizedTitle" },
+        "note": { "type": "string", "maxLength": 200 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": [
+        "type", "actorId", "actorName", "actorEmail",
+        "targetPlayer", "delta", "secondaryPlayer", "secondaryDelta",
+        "category", "itemTitle", "note", "timestamp"
+      ]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Private player preferences and last seen metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 160 },
+        "preferredLang": { "type": "string", "enum": ["pt", "en", "tl"] },
+        "lastSeenAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["uid", "name", "email", "preferredLang", "lastSeenAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/game/state": {
+      "schema": { "$ref": "#/entities/GameState" },
+      "description": "Singleton document holding Melissa and Samuel live scores plus lastUndo snapshot."
+    },
+    "/challenges/{itemId}": {
+      "schema": { "$ref": "#/entities/GameItem" },
+      "description": "Positive-point challenges in PT, EN, and TL."
+    },
+    "/rewards/{itemId}": {
+      "schema": { "$ref": "#/entities/GameItem" },
+      "description": "Redeemable rewards in PT, EN, and TL."
+    },
+    "/penalties/{itemId}": {
+      "schema": { "$ref": "#/entities/GameItem" },
+      "description": "Negative-point penalties/consequences in PT, EN, and TL."
+    },
+    "/history/{entryId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Append-only audit log of every action taken in the portal."
+    },
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Per-user profile and language preference."
+    }
+  }
+}

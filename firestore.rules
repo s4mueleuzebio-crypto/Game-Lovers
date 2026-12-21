@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Authorized Couple Helper
+    // IMPORTANT: Replace 'melissa@example.com' with Melissa's exact email
+    // address created in Firebase Console > Authentication > Users.
+    // Note: Manually created accounts in Firebase Console start with
+    // email_verified == false. Once both emails are verified, you can add:
+    //   && request.auth.token.email_verified == true
+    // ------------------------------------------------------------------
+    function isAuthorizedEmail() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in [
+          's4mueleuzebio@gmail.com',
+          'melissa@example.com'
+        ];
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLocalizedTitle(obj) {
+      return obj is map
+        && obj.keys().hasAll(['pt', 'en', 'tl'])
+        && obj.keys().hasOnly(['pt', 'en', 'tl'])
+        && obj.pt is string && obj.pt.size() >= 1 && obj.pt.size() <= 120
+        && obj.en is string && obj.en.size() >= 1 && obj.en.size() <= 120
+        && obj.tl is string && obj.tl.size() >= 1 && obj.tl.size() <= 120;
+    }
+
+    function isValidLocalizedDesc(obj) {
+      return obj is map
+        && obj.keys().hasAll(['pt', 'en', 'tl'])
+        && obj.keys().hasOnly(['pt', 'en', 'tl'])
+        && obj.pt is string && obj.pt.size() <= 240
+        && obj.en is string && obj.en.size() <= 240
+        && obj.tl is string && obj.tl.size() <= 240;
+    }
+
+    function isValidScores(scores) {
+      return scores is map
+        && scores.keys().hasAll(['melissa', 'samuel'])
+        && scores.keys().hasOnly(['melissa', 'samuel'])
+        && scores.melissa is int
+        && scores.samuel is int
+        && scores.melissa >= -100000 && scores.melissa <= 100000
+        && scores.samuel >= -100000 && scores.samuel <= 100000;
+    }
+
+    function isValidGameItem(data, expectedCategory) {
+      return data.keys().hasAll([
+          'category', 'emoji', 'title', 'description', 'points',
+          'losePoints', 'frequency', 'paid',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'emoji', 'title', 'description', 'points',
+          'losePoints', 'frequency', 'paid',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.category == expectedCategory
+        && data.emoji is string && data.emoji.size() >= 1 && data.emoji.size() <= 16
+        && isValidLocalizedTitle(data.title)
+        && isValidLocalizedDesc(data.description)
+        && data.points is int && data.points >= 1 && data.points <= 10000
+        && data.losePoints is int && data.losePoints >= 0 && data.losePoints <= 10000
+        && data.frequency in ['anytime', 'daily', 'weekly', 'monthly']
+        && data.paid is bool
+        && data.createdBy is string && data.createdBy.size() <= 160
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 60
+        && data.createdAt is int
+        && data.updatedAt is int;
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.keys().hasAll([
+          'type', 'actorId', 'actorName', 'actorEmail',
+          'targetPlayer', 'delta', 'secondaryPlayer', 'secondaryDelta',
+          'category', 'itemTitle', 'note', 'timestamp'
+        ])
+        && data.keys().hasOnly([
+          'type', 'actorId', 'actorName', 'actorEmail',
+          'targetPlayer', 'delta', 'secondaryPlayer', 'secondaryDelta',
+          'category', 'itemTitle', 'note', 'timestamp'
+        ])
+        && data.type in [
+          'challenge_awarded', 'reward_redeemed', 'penalty_applied',
+          'item_added', 'item_edited', 'item_deleted',
+          'reward_paid_toggled', 'undo', 'reset_scores', 'reset_all'
+        ]
+        && data.actorId in ['melissa', 'samuel']
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60
+        && data.actorEmail is string && data.actorEmail.size() <= 160
+        && data.actorEmail.lower() == request.auth.token.email.lower()
+        && (data.targetPlayer == null || data.targetPlayer in ['melissa', 'samuel'])
+        && (data.delta == null || (data.delta is int && data.delta >= -10000 && data.delta <= 10000))
+        && (data.secondaryPlayer == null || data.secondaryPlayer in ['melissa', 'samuel'])
+        && (data.secondaryDelta == null || (data.secondaryDelta is int && data.secondaryDelta >= -10000 && data.secondaryDelta <= 10000))
+        && (data.category == null || data.category in ['challenge', 'reward', 'penalty'])
+        && (data.itemTitle == null || isValidLocalizedTitle(data.itemTitle))
+        && (data.note == null || (data.note is string && data.note.size() <= 200))
+        && data.timestamp is int;
+    }
+
+    function isValidGameState(data) {
+      return data.keys().hasAll([
+          'scores', 'lastUndo', 'updatedAt', 'updatedBy', 'updatedByName'
+        ])
+        && data.keys().hasOnly([
+          'scores', 'lastUndo', 'updatedAt', 'updatedBy', 'updatedByName'
+        ])
+        && isValidScores(data.scores)
+        && (data.lastUndo == null || data.lastUndo is map)
+        && data.updatedAt is int
+        && data.updatedBy is string && data.updatedBy.size() <= 160
+        && data.updatedBy.lower() == request.auth.token.email.lower()
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 60;
+    }
+
+    function isValidPlayerProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'preferredLang', 'lastSeenAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'preferredLang', 'lastSeenAt', 'updatedAt'])
+        && data.uid == uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.email is string && data.email.lower() == request.auth.token.email.lower()
+        && data.preferredLang in ['pt', 'en', 'tl']
+        && data.lastSeenAt is int
+        && data.updatedAt is int;
+    }
+
+    // Live scoreboard & single-step undo snapshot
+    match /game/state {
+      allow get: if isAuthorizedEmail();
+      allow list: if false;
+      allow create, update: if isAuthorizedEmail() && isValidGameState(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Challenges (positive points, optional runner-up points & frequency)
+    match /challenges/{itemId} {
+      allow get: if isAuthorizedEmail() && isValidId(itemId);
+      allow list: if isAuthorizedEmail();
+      allow create: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'challenge')
+        && request.resource.data.createdBy.lower() == request.auth.token.email.lower();
+      allow update: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'challenge')
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdByName == resource.data.createdByName
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAuthorizedEmail() && isValidId(itemId);
+    }
+
+    // Rewards (redeemable points + paid status toggle)
+    match /rewards/{itemId} {
+      allow get: if isAuthorizedEmail() && isValidId(itemId);
+      allow list: if isAuthorizedEmail();
+      allow create: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'reward')
+        && request.resource.data.createdBy.lower() == request.auth.token.email.lower();
+      allow update: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'reward')
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdByName == resource.data.createdByName
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAuthorizedEmail() && isValidId(itemId);
+    }
+
+    // Penalties / consequences (negative points)
+    match /penalties/{itemId} {
+      allow get: if isAuthorizedEmail() && isValidId(itemId);
+      allow list: if isAuthorizedEmail();
+      allow create: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'penalty')
+        && request.resource.data.createdBy.lower() == request.auth.token.email.lower();
+      allow update: if isAuthorizedEmail()
+        && isValidId(itemId)
+        && isValidGameItem(request.resource.data, 'penalty')
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdByName == resource.data.createdByName
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAuthorizedEmail() && isValidId(itemId);
+    }
+
+    // Immutable audit log history
+    match /history/{entryId} {
+      allow get: if isAuthorizedEmail() && isValidId(entryId);
+      allow list: if isAuthorizedEmail();
+      allow create: if isAuthorizedEmail()
+        && isValidId(entryId)
+        && isValidHistoryEntry(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Private player profiles
+    match /players/{uid} {
+      allow get: if isAuthorizedEmail() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isAuthorizedEmail()
+        && request.auth.uid == uid
+        && isValidPlayerProfile(request.resource.data, uid);
+      allow update: if isAuthorizedEmail()
+        && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['preferredLang', 'lastSeenAt', 'updatedAt'])
+        && request.resource.data.preferredLang in ['pt', 'en', 'tl']
+        && request.resource.data.lastSeenAt is int
+        && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#261b29" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Samuel & Melissa" />
+  <title>Samuel & Melissa — Points Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --plum-950: #1f1621;
+      --plum-900: #261b29;
+      --plum-800: #382a3c;
+      --bee-light: #f9a8c3;
+      --bee-dark: #3b1f2b;
+      --panda-light: #f5e8d7;
+      --panda-dark: #2c2320;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --emerald: #6ee7b7;
+      --amber: #fcd34d;
+      --rose: #f43f5e;
+      --rose-soft: rgba(244,63,94,0.15);
+      --rose-border: rgba(251,113,133,0.35);
+      --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --font-display: "Fredoka", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font-sans);
+      background-color: var(--plum-900);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1.5' d='M28 0l28 16.166v32.332L28 64.664 0 48.498V16.166L28 0zm0 97l28-16.166V48.498L28 32.332 0 48.498v32.336L28 97z'/%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: var(--panda-light);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input { font-family: inherit; }
+    button { cursor: pointer; background: none; border: none; color: inherit; }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .font-display { font-family: var(--font-display); }
+    .glass-card {
+      background: rgba(56, 42, 60, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+    }
+    .btn-tap { transition: transform 0.12s cubic-bezier(0.22,1,0.36,1), filter 0.15s ease; }
+    .btn-tap:active:not(:disabled) { transform: scale(0.96); filter: brightness(0.95); }
+    #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+    @keyframes scorePop { 0% { transform: scale(1); } 45% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    .score-pop { animation: scorePop 0.34s ease; }
+
+    .shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(38,27,41,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding-top: env(safe-area-inset-top);
+    }
+    .header-inner {
+      max-width: 960px; margin: 0 auto; padding: 0 16px; height: 56px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand { font-family: var(--font-display); font-size: 17px; font-weight: 700; white-space: nowrap; }
+    .sync-badge { font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .sync-synced { color: var(--emerald); }
+    .sync-saving { color: #7dd3fc; }
+    .sync-connecting { color: var(--amber); }
+    .sync-offline { color: rgba(245,232,215,0.6); }
+    .sync-error { color: #fda4af; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .lang-group { display: inline-flex; background: rgba(31,22,33,0.8); border: 1px solid var(--border); padding: 2px; border-radius: 999px; }
+    .lang-btn { min-height: 28px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; color: rgba(245,232,215,0.68); }
+    .lang-btn.active { background: var(--panda-light); color: var(--panda-dark); font-weight: 700; }
+    .signout-btn { min-height: 36px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgba(245,232,215,0.7); }
+    .signout-btn:hover { background: rgba(255,255,255,0.08); color: var(--panda-light); }
+
+    .desktop-nav { display: none; border-bottom: 1px solid var(--border); }
+    .desktop-nav-inner { max-width: 960px; margin: 0 auto; padding: 0 16px; display: flex; gap: 24px; }
+    .dtab { position: relative; padding: 14px 2px; font-size: 14px; font-weight: 600; color: rgba(245,232,215,0.55); }
+    .dtab.active, .dtab:hover { color: var(--panda-light); }
+    .dtab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--bee-light); border-radius: 2px; }
+
+    .mobile-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(31,22,33,0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 6px 4px max(8px, env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .mtab { min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: rgba(245,232,215,0.55); border-radius: 10px; }
+    .mtab.active { color: var(--bee-light); }
+
+    .main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 20px 16px 96px; }
+    @media (min-width: 768px) { .desktop-nav { display: block; } .mobile-nav { display: none; } .main { padding: 28px 16px 48px; } }
+
+    .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+    .login-card { width: 100%; max-width: 420px; border-radius: 24px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+    .avatars { display: flex; align-items: center; }
+    .avatar-m, .avatar-s { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; border: 2px solid var(--plum-900); }
+    .avatar-m { background: var(--bee-light); }
+    .avatar-s { background: var(--panda-light); margin-left: -8px; }
+    .input {
+      width: 100%; min-height: 46px; border: 1px solid var(--border-strong); background: rgba(31,22,33,0.8);
+      border-radius: 12px; padding: 0 14px; font-size: 14px; color: var(--panda-light);
+    }
+    .input:focus { outline: none; border-color: var(--bee-light); }
+    .btn {
+      min-height: 44px; border-radius: 12px; padding: 0 16px; font-size: 14px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-cream { background: var(--panda-light); color: var(--panda-dark); }
+    .btn-pink { background: var(--bee-light); color: var(--bee-dark); }
+    .btn-ghost { background: rgba(255,255,255,0.09); color: var(--panda-light); }
+    .btn-danger { background: var(--rose); color: #fff; }
+    .btn-dashed {
+      width: 100%; min-height: 50px; border-radius: 16px; border: 2px dashed rgba(255,255,255,0.2);
+      background: rgba(31,22,33,0.35); color: rgba(245,232,215,0.8); font-size: 14px; font-weight: 600; margin-top: 16px;
+    }
+    .btn-dashed-danger { border-color: rgba(251,113,133,0.38); color: #fecdd3; }
+    .alert-error { margin-top: 14px; border-radius: 14px; background: var(--rose-soft); border: 1px solid var(--rose-border); padding: 12px 14px; font-size: 13px; color: #ffe4e6; line-height: 1.45; }
+
+    .score-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .score-card-m { background: var(--bee-light); color: var(--bee-dark); border-radius: 24px; padding: 20px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,0.25); }
+    .score-card-s { background: var(--panda-light); color: var(--panda-dark); border-radius: 24px; padding: 20px; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,0.25); }
+    .emoji-box { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 36px; background: rgba(255,255,255,0.35); }
+    .score-card-s .emoji-box { background: rgba(0,0,0,0.06); }
+    .score-num { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.1); font-family: var(--font-display); font-size: clamp(36px, 8vw, 56px); font-weight: 700; line-height: 1; }
+    .progress-wrap { margin-top: 18px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; padding: 0 4px; }
+    .progress-track { height: 14px; border-radius: 999px; overflow: hidden; display: flex; background: rgba(31,22,33,0.85); border: 1px solid var(--border); }
+    .progress-m { background: var(--bee-light); transition: width 0.45s ease; }
+    .progress-s { background: var(--panda-light); transition: width 0.45s ease; }
+
+    .summary-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 20px; }
+    @media (min-width: 640px) { .summary-grid { grid-template-columns: repeat(3, 1fr); } }
+    .summary-card { border-radius: 16px; padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .items-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 16px; }
+    @media (min-width: 768px) { .items-grid { grid-template-columns: repeat(2, 1fr); } }
+    .item-card { border-radius: 18px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .item-card.penalty { border-color: rgba(251,113,133,0.28); }
+    .item-card.paid { border-color: rgba(110,231,183,0.38); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: flex; gap: 8px; }
+    .row-3 .sel { flex: 1; min-height: 44px; border-radius: 12px; font-size: 13px; font-weight: 600; background: rgba(31,22,33,0.75); border: 1px solid var(--border); color: rgba(245,232,215,0.7); }
+    .row-3 .sel.active-m { background: var(--bee-light); color: var(--bee-dark); font-weight: 700; }
+    .row-3 .sel.active-s { background: var(--panda-light); color: var(--panda-dark); font-weight: 700; }
+    .meta-row { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 12px; }
+    .list-divide > li + li { border-top: 1px solid rgba(255,255,255,0.07); }
+    .history-row { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .empty-box { margin-top: 16px; border-radius: 18px; border: 1px dashed rgba(255,255,255,0.2); padding: 40px 20px; text-align: center; color: rgba(245,232,215,0.65); }
+
+    .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; }
+    @media (min-width: 640px) { .overlay { align-items: center; padding: 16px; } }
+    .modal { width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; background: #2a1f2d; border: 1px solid var(--border-strong); border-radius: 22px 22px 0 0; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); }
+    @media (min-width: 640px) { .modal { border-radius: 22px; padding: 24px; } }
+    .lang-box { background: rgba(31,22,33,0.55); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-top: 10px; }
+    .lang-box .input { background: var(--plum-900); min-height: 42px; margin-top: 6px; }
+    .freq-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .freq-btn { min-height: 36px; border-radius: 10px; font-size: 12px; font-weight: 600; background: rgba(31,22,33,0.7); border: 1px solid var(--border); color: rgba(245,232,215,0.7); }
+    .freq-btn.active { background: var(--panda-light); color: var(--panda-dark); font-weight: 700; }
+
+    .toast-stack { position: fixed; bottom: 84px; left: 16px; right: 16px; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    @media (min-width: 768px) { .toast-stack { bottom: 24px; left: auto; right: 24px; align-items: flex-end; } }
+    .toast { pointer-events: auto; background: rgba(31,22,33,0.96); border: 1px solid var(--border-strong); color: var(--panda-light); padding: 12px 16px; border-radius: 14px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,0.35); max-width: 360px; width: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="app" class="shell"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut,
+      setPersistence,
+      browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      collection,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      setDoc,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    // ================================================================
+    // FIREBASE CONFIG & AUTHORIZED EMAIL ALLOWLIST
+    // IMPORTANT: Replace Melissa's email below AND in firestore.rules
+    // ================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBWqAfaG19e-HGBn1aHD6gh5Xa0pRSFyMs",
+      authDomain: "jogo-do-casal-c1026.firebaseapp.com",
+      projectId: "jogo-do-casal-c1026",
+      storageBucket: "jogo-do-casal-c1026.firebasestorage.app",
+      messagingSenderId: "1067847725757",
+      appId: "1:1067847725757:web:982f6e3b8a771bdfa2fdd4",
+      measurementId: "G-6L5N6VX6WH"
+    };
+
+    const AUTHORIZED_PLAYERS = {
+      samuel: { email: "s4mueleuzebio@gmail.com", name: "Samuel" },
+      // TODO: Replace with Melissa's exact email address
+      melissa: { email: "melissa@example.com", name: "Melissa" }
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+    const T = {
+      pt: {
+        appName: "Samuel & Melissa", privatePortal: "Portal Privado",
+        syncConnecting: "Conectando", syncSynced: "Sincronizado", syncSaving: "Salvando", syncOffline: "Offline", syncError: "Erro sync",
+        loginTitle: "Entrar", loginSub: "Portal privado apenas para Samuel e Melissa.", email: "E-mail", pass: "Senha", signIn: "Entrar", signingIn: "Entrando…",
+        privateNotice: "Contas gerenciadas de forma privada. Não há cadastro público.",
+        deniedTitle: "Acesso negado", deniedBody: "Esta conta não tem autorização. Sua sessão foi encerrada imediatamente.",
+        badCreds: "E-mail ou senha incorretos.", authErr: "Não foi possível entrar.", signOut: "Sair",
+        tabScore: "Placar", tabCh: "Desafios", tabRe: "Prêmios", tabPe: "Conseq.", tabHi: "Histórico",
+        pts: "pts", tied: "Empate", ahead: (n, d) => `${n} está liderando por ${d} pts`,
+        recent: "Atividade recente", viewAll: "Ver tudo", noRecent: "Nenhuma atividade ainda.",
+        undo: "Desfazer", noUndo: "Nada para desfazer", reset: "Reiniciar jogo",
+        chTitle: "Desafios", chSub: "Quem ganhou? Toque para dar pontos.", addCh: "Novo desafio", emptyCh: "Nenhum desafio ainda.",
+        reTitle: "Prêmios", reSub: "Troque pontos acumulados por mimos ou favores.", addRe: "Novo prêmio", emptyRe: "Nenhum prêmio ainda.",
+        peTitle: "Consequências", peSub: "Desconto de pontos por combinados não cumpridos.", addPe: "Nova consequência", emptyPe: "Nenhuma consequência ainda.",
+        redeem: "Resgatar", apply: "Aplicar", whoPen: "Quem sofre a consequência?", paid: "Pago", markPaid: "Marcar pago", unmarkPaid: "Desmarcar pago",
+        edit: "Editar", del: "Excluir", by: (n) => `Por ${n}`,
+        freq: { anytime: "Livre", daily: "Diário", weekly: "Semanal", monthly: "Mensal" },
+        winLose: (f, w, l) => l > 0 ? `${f} · vencedor +${w}, perdedor +${l}` : `${f} · vencedor +${w}`,
+        iconLbl: "Ícone", freqLbl: "Frequência", winLbl: "Pts vencedor", loseLbl: "Pts perdedor", ptsLbl: "Pontos",
+        reqNotice: "Títulos obrigatórios em PT, EN e TL. Se usar descrição em um idioma, preencha nos 3.",
+        errTitle: "Preencha o título em português, inglês e filipino.", errDesc: "Complete a descrição nos 3 idiomas.", errPts: "Informe pontos válidos (>= 1).",
+        save: "Salvar", cancel: "Cancelar", ok: "Confirmar",
+        delTitle: "Excluir item?", delBody: (s) => `Remover "${s}"? Ficará registrado no histórico.`,
+        undoTitle: "Desfazer última ação?", undoBody: "Reverte a última alteração nos dois aparelhos.",
+        resetTitle: "Reiniciar jogo?", resetBody: "Escolha o que reiniciar:", rAll: "Placar + limpar itens", rScores: "Apenas placar (0 / 0)",
+        shortTitle: "Pontos insuficientes", shortBody: (n, c, cur) => `${n} tem ${cur} pts (custo: ${c} pts). Resgatar mesmo assim?`,
+        hiTitle: "Histórico", hiSub: "Registro completo de cada ação.", emptyHi: "Nenhum histórico ainda.",
+        fAll: "Tudo", fPts: "Pontos", fIt: "Itens", fSys: "Sistema",
+        aCh: (w, o, op) => op > 0 ? `${w} venceu (+${op} p/ ${o})` : `${w} venceu desafio`,
+        aRe: (p) => `${p} resgatou prêmio`, aPe: (p) => `Consequência aplicada a ${p}`,
+        aAdd: (c) => `Adicionou ${c}`, aEd: (c) => `Editou ${c}`, aDel: (c) => `Excluiu ${c}`,
+        aPaid: "Marcou prêmio como pago", aUnpaid: "Desmarcou prêmio como pago",
+        aUndo: "Desfez última ação", aRs: "Reiniciou placar para 0", aRa: "Reiniciou placar e limpou itens",
+        cCh: "desafio", cRe: "prêmio", cPe: "consequência",
+        tSaved: "Salvo!", tDel: "Excluído!", tUndo: "Última ação desfeita!", tReset: "Jogo reiniciado!", tErr: "Erro ao salvar no Firestore.",
+        fsErr: "Erro ao sincronizar com o Firestore. Verifique regras e conexão.", loading: "Carregando…"
+      },
+      en: {
+        appName: "Samuel & Melissa", privatePortal: "Private Portal",
+        syncConnecting: "Connecting", syncSynced: "Synced", syncSaving: "Saving", syncOffline: "Offline", syncError: "Sync issue",
+        loginTitle: "Sign in", loginSub: "Private portal for Samuel and Melissa only.", email: "Email", pass: "Password", signIn: "Sign in", signingIn: "Signing in…",
+        privateNotice: "Accounts are managed privately. No public sign-up.",
+        deniedTitle: "Access denied", deniedBody: "This account is not authorized. You have been signed out immediately.",
+        badCreds: "Incorrect email or password.", authErr: "Could not sign in.", signOut: "Sign out",
+        tabScore: "Scoreboard", tabCh: "Challenges", tabRe: "Rewards", tabPe: "Penalties", tabHi: "History",
+        pts: "pts", tied: "Tied", ahead: (n, d) => `${n} is leading by ${d} pts`,
+        recent: "Recent activity", viewAll: "View all", noRecent: "No activity yet.",
+        undo: "Undo", noUndo: "Nothing to undo", reset: "Reset game",
+        chTitle: "Challenges", chSub: "Who won? Pick a winner to award points.", addCh: "New challenge", emptyCh: "No challenges yet.",
+        reTitle: "Rewards", reSub: "Redeem points for treats or favors.", addRe: "New reward", emptyRe: "No rewards yet.",
+        peTitle: "Penalties", peSub: "Point deductions for missed commitments.", addPe: "New penalty", emptyPe: "No penalties yet.",
+        redeem: "Redeem", apply: "Apply", whoPen: "Who gets the penalty?", paid: "Paid", markPaid: "Mark paid", unmarkPaid: "Unmark paid",
+        edit: "Edit", del: "Delete", by: (n) => `By ${n}`,
+        freq: { anytime: "Anytime", daily: "Daily", weekly: "Weekly", monthly: "Monthly" },
+        winLose: (f, w, l) => l > 0 ? `${f} · winner +${w}, other +${l}` : `${f} · winner +${w}`,
+        iconLbl: "Icon", freqLbl: "Frequency", winLbl: "Winner pts", loseLbl: "Other pts", ptsLbl: "Points",
+        reqNotice: "Titles required in PT, EN, and TL. If you add a description, fill all 3.",
+        errTitle: "Enter a title in Portuguese, English, and Filipino.", errDesc: "Complete the description in all 3 languages.", errPts: "Enter valid points (>= 1).",
+        save: "Save", cancel: "Cancel", ok: "Confirm",
+        delTitle: "Delete item?", delBody: (s) => `Remove "${s}"? This will be logged.`,
+        undoTitle: "Undo last action?", undoBody: "Revert the latest change across both devices.",
+        resetTitle: "Reset game?", resetBody: "Choose what to reset:", rAll: "Scores + clear items", rScores: "Scores only (0 / 0)",
+        shortTitle: "Not enough points", shortBody: (n, c, cur) => `${n} has ${cur} pts (cost: ${c} pts). Redeem anyway?`,
+        hiTitle: "History", hiSub: "Complete audit log of every action.", emptyHi: "No history yet.",
+        fAll: "All", fPts: "Points", fIt: "Items", fSys: "System",
+        aCh: (w, o, op) => op > 0 ? `${w} won (+${op} for ${o})` : `${w} won challenge`,
+        aRe: (p) => `${p} redeemed reward`, aPe: (p) => `Penalty applied to ${p}`,
+        aAdd: (c) => `Added ${c}`, aEd: (c) => `Edited ${c}`, aDel: (c) => `Deleted ${c}`,
+        aPaid: "Marked reward as paid", aUnpaid: "Marked reward as unpaid",
+        aUndo: "Undid last action", aRs: "Reset scores to 0", aRa: "Reset scores and cleared items",
+        cCh: "challenge", cRe: "reward", cPe: "penalty",
+        tSaved: "Saved!", tDel: "Deleted!", tUndo: "Last action undone!", tReset: "Game reset!", tErr: "Could not save to Firestore.",
+        fsErr: "Could not sync with Firestore. Check rules and connection.", loading: "Loading…"
+      },
+      tl: {
+        appName: "Samuel & Melissa", privatePortal: "Pribadong Portal",
+        syncConnecting: "Kumokonekta", syncSynced: "Naka-sync", syncSaving: "Nagse-save", syncOffline: "Offline", syncError: "Isyu sa sync",
+        loginTitle: "Mag-sign in", loginSub: "Pribadong portal para kina Samuel at Melissa lamang.", email: "Email", pass: "Password", signIn: "Mag-sign in", signingIn: "Nagla-log in…",
+        privateNotice: "Pribado ang mga account. Walang pampublikong sign-up.",
+        deniedTitle: "Walang pahintulot", deniedBody: "Hindi awtorisado ang account na ito. Na-sign out ka kaagad.",
+        badCreds: "Maling email o password.", authErr: "Hindi makapasok.", signOut: "Mag-sign out",
+        tabScore: "Iskor", tabCh: "Hamon", tabRe: "Premyo", tabPe: "Parusa", tabHi: "Kasaysayan",
+        pts: "pts", tied: "Tabla", ahead: (n, d) => `Nangunguna si ${n} ng ${d} pts`,
+        recent: "Kamakailang aktibidad", viewAll: "Tingnan lahat", noRecent: "Wala pang aktibidad.",
+        undo: "I-undo", noUndo: "Walang ma-undo", reset: "I-reset ang laro",
+        chTitle: "Mga Hamon", chSub: "Sino ang nanalo? Pumili upang magbigay ng puntos.", addCh: "Bagong hamon", emptyCh: "Wala pang hamon.",
+        reTitle: "Mga Premyo", reSub: "Ipalit ang puntos para sa treats o pabor.", addRe: "Bagong premyo", emptyRe: "Wala pang premyo.",
+        peTitle: "Mga Parusa", peSub: "Bawas puntos para sa mga konsekwensya.", addPe: "Bagong parusa", emptyPe: "Wala pang parusa.",
+        redeem: "I-redeem", apply: "Ilapat", whoPen: "Sino ang mapaparusahan?", paid: "Bayad", markPaid: "Markahang bayad", unmarkPaid: "Alisin ang bayad",
+        edit: "I-edit", del: "Burahin", by: (n) => `Ni ${n}`,
+        freq: { anytime: "Kailanman", daily: "Araw-araw", weekly: "Lingguhan", monthly: "Buwanan" },
+        winLose: (f, w, l) => l > 0 ? `${f} · nanalo +${w}, natalo +${l}` : `${f} · nanalo +${w}`,
+        iconLbl: "Icon", freqLbl: "Dalas", winLbl: "Pts nanalo", loseLbl: "Pts natalo", ptsLbl: "Puntos",
+        reqNotice: "Kailangan ang pamagat sa PT, EN, at TL. Kung may paglalarawan, kumpletuhin ang 3.",
+        errTitle: "Ilagay ang pamagat sa Portuges, Ingles, at Filipino.", errDesc: "Kumpletuhin ang paglalarawan sa 3 wika.", errPts: "Maglagay ng wastong puntos (>= 1).",
+        save: "I-save", cancel: "Kanselahin", ok: "Kumpirmahin",
+        delTitle: "Burahin?", delBody: (s) => `Alisin ang "${s}"? Itatala ito sa kasaysayan.`,
+        undoTitle: "I-undo?", undoBody: "Ibabalik nito ang huling pagbabago sa parehong device.",
+        resetTitle: "I-reset?", resetBody: "Piliin ang ire-reset:", rAll: "Iskor + burahin items", rScores: "Iskor lamang (0 / 0)",
+        shortTitle: "Kulang ang puntos", shortBody: (n, c, cur) => `May ${cur} pts si ${n} (halaga: ${c} pts). I-redeem pa rin?`,
+        hiTitle: "Kasaysayan", hiSub: "Kumpletong talaan ng bawat aksyon.", emptyHi: "Wala pang kasaysayan.",
+        fAll: "Lahat", fPts: "Puntos", fIt: "Items", fSys: "Sistema",
+        aCh: (w, o, op) => op > 0 ? `Nanalo si ${w} (+${op} kay ${o})` : `Nanalo si ${w}`,
+        aRe: (p) => `Kinuha ni ${p} ang premyo`, aPe: (p) => `Pinatawan ng parusa si ${p}`,
+        aAdd: (c) => `Nagdagdag ng ${c}`, aEd: (c) => `Nag-edit ng ${c}`, aDel: (c) => `Nagbura ng ${c}`,
+        aPaid: "Minarkahang bayad ang premyo", aUnpaid: "Inalis ang bayad sa premyo",
+        aUndo: "In-undo ang huling aksyon", aRs: "Ni-reset ang iskor sa 0", aRa: "Ni-reset ang iskor at mga item",
+        cCh: "hamon", cRe: "premyo", cPe: "parusa",
+        tSaved: "Na-save!", tDel: "Nabura!", tUndo: "Na-undo!", tReset: "Na-reset!", tErr: "Hindi ma-save sa Firestore.",
+        fsErr: "Hindi maka-sync sa Firestore. Suriin ang rules at koneksyon.", loading: "Nilo-load…"
+      }
+    };
+
+    const LOCALE = { pt: "pt-BR", en: "en-US", tl: "fil-PH" };
+    const CAT_COL = { challenge: "challenges", reward: "rewards", penalty: "penalties" };
+    const DEF_EMOJI = { challenge: "🏆", reward: "🎁", penalty: "⚠️" };
+
+    const state = {
+      lang: (() => { try { const v = localStorage.getItem("sm_points_lang"); return (v === "pt" || v === "en" || v === "tl") ? v : "pt"; } catch { return "pt"; } })(),
+      authReady: false, user: null, unauthorizedEmail: null,
+      tab: "scoreboard", historyFilter: "all", penaltySel: {},
+      scores: { melissa: 0, samuel: 0 }, lastUndo: null,
+      challenges: [], rewards: [], penalties: [], history: [],
+      isOnline: navigator.onLine, isSaving: false, hasPending: false,
+      loaded: { state: false, challenges: false, rewards: false, penalties: false, history: false },
+      fsError: null
+    };
+    let unsubs = [];
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const makeId = (p) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const fmtDate = (ts) => { try { return new Intl.DateTimeFormat(LOCALE[state.lang], { dateStyle: "medium", timeStyle: "short" }).format(new Date(ts)); } catch { return new Date(ts).toLocaleString(); } };
+    const pFromEmail = (email) => {
+      if (!email) return null;
+      const e = email.trim().toLowerCase();
+      if (e === AUTHORIZED_PLAYERS.samuel.email.trim().toLowerCase()) return { id: "samuel", name: "Samuel", email: e };
+      if (e === AUTHORIZED_PLAYERS.melissa.email.trim().toLowerCase()) return { id: "melissa", name: "Melissa", email: e };
+      return null;
+    };
+    function toast(msg) {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      el.className = "toast"; el.textContent = msg;
+      root.appendChild(el); setTimeout(() => el.remove(), 3000);
+    }
+    function fireConfetti() {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const cols = ["#f9a8c3","#f5e8d7","#facc15","#fb7185","#a78bfa","#34d399"];
+      let ps = Array.from({ length: 65 }, () => ({
+        x: innerWidth/2 + (Math.random()-0.5)*160, y: innerHeight*0.32,
+        vx: (Math.random()-0.5)*14, vy: Math.random()*-12-4, size: Math.random()*7+4,
+        color: cols[Math.floor(Math.random()*cols.length)], rot: Math.random()*360, vrot: (Math.random()-0.5)*14, alpha: 1
+      }));
+      const tick = () => {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ps.forEach((p) => { p.x+=p.vx; p.y+=p.vy; p.vy+=0.35; p.rot+=p.vrot; p.alpha-=0.013; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.globalAlpha=Math.max(0,p.alpha); ctx.fillStyle=p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6); ctx.restore(); });
+        ps = ps.filter((p) => p.alpha > 0 && p.y < canvas.height + 24);
+        if (ps.length) requestAnimationFrame(tick); else ctx.clearRect(0,0,canvas.width,canvas.height);
+      };
+      requestAnimationFrame(tick);
+    }
+    function popScore(p) {
+      const el = document.getElementById(`score-${p}`);
+      if (!el) return;
+      el.classList.remove("score-pop"); void el.offsetWidth; el.classList.add("score-pop");
+    }
+    function syncStatus() {
+      if (!state.isOnline) return "offline";
+      if (state.fsError) return "error";
+      if (state.isSaving || state.hasPending) return "saving";
+      const a = state.loaded;
+      return (a.state && a.challenges && a.rewards && a.penalties && a.history) ? "synced" : "connecting";
+    }
+    function setLang(l) {
+      state.lang = l;
+      try { localStorage.setItem("sm_points_lang", l); } catch {}
+      if (state.user) {
+        const now = Date.now();
+        setDoc(doc(db, "players", state.user.uid), { uid: state.user.uid, name: state.user.name, email: state.user.email, preferredLang: l, lastSeenAt: now, updatedAt: now }, { merge: true }).catch(() => {});
+      }
+      render();
+    }
+    window.addEventListener("online", () => { state.isOnline = true; render(); });
+    window.addEventListener("offline", () => { state.isOnline = false; render(); });
+
+    function detach() { unsubs.forEach((u) => u()); unsubs = []; }
+    function attach() {
+      detach();
+      state.loaded = { state: false, challenges: false, rewards: false, penalties: false, history: false };
+      state.fsError = null;
+      const onErr = (e) => { console.error(e); state.fsError = e.message; render(); };
+      unsubs.push(onSnapshot(doc(db, "game", "state"), { includeMetadataChanges: true }, (snap) => {
+        state.hasPending = snap.metadata.hasPendingWrites;
+        const d = snap.exists() ? snap.data() : {};
+        state.scores = { melissa: d.scores?.melissa ?? 0, samuel: d.scores?.samuel ?? 0 };
+        state.lastUndo = d.lastUndo ?? null;
+        state.loaded.state = true; state.fsError = null; render();
+      }, onErr));
+      ["challenge","reward","penalty"].forEach((cat) => {
+        const col = CAT_COL[cat];
+        unsubs.push(onSnapshot(query(collection(db, col), orderBy("createdAt", "desc"), limit(100)), (snap) => {
+          state[col] = snap.docs.map((d) => ({ emoji: DEF_EMOJI[cat], losePoints: 0, frequency: "anytime", paid: false, ...d.data(), id: d.id, category: cat }));
+          state.loaded[col] = true; render();
+        }, onErr));
+      });
+      unsubs.push(onSnapshot(query(collection(db, "history"), orderBy("timestamp", "desc"), limit(200)), (snap) => {
+        state.history = snap.docs.map((d) => ({ secondaryPlayer: null, secondaryDelta: null, ...d.data(), id: d.id }));
+        state.loaded.history = true; render();
+      }, onErr));
+    }
+
+    const hDoc = (type, opts = {}) => ({
+      type, actorId: state.user.playerId, actorName: state.user.name, actorEmail: state.user.email,
+      targetPlayer: opts.targetPlayer ?? null, delta: opts.delta ?? null,
+      secondaryPlayer: opts.secondaryPlayer ?? null, secondaryDelta: opts.secondaryDelta ?? null,
+      category: opts.category ?? null, itemTitle: opts.itemTitle ?? null, note: opts.note ?? null, timestamp: Date.now()
+    });
+
+    async function saveItem(cat, payload, existing = null) {
+      const t = T[state.lang], now = Date.now(), col = CAT_COL[cat];
+      const id = existing ? existing.id : makeId(cat.slice(0, 3));
+      const docData = {
+        category: cat, emoji: payload.emoji, title: payload.title, description: payload.description,
+        points: payload.points, losePoints: cat === "challenge" ? payload.losePoints : 0,
+        frequency: cat === "challenge" ? payload.frequency : "anytime",
+        paid: existing ? !!existing.paid : false,
+        createdBy: existing ? existing.createdBy : state.user.email,
+        createdByName: existing ? existing.createdByName : state.user.name,
+        createdAt: existing ? existing.createdAt : now, updatedAt: now
+      };
+      const undo = existing
+        ? { actionType: "item_edited", scores: { ...state.scores }, restoredItem: existing, descriptionTitle: docData.title, targetPlayer: null, delta: null, secondaryPlayer: null, secondaryDelta: null, createdAt: now }
+        : { actionType: "item_added", scores: { ...state.scores }, removedItemId: id, removedItemCategory: cat, descriptionTitle: docData.title, targetPlayer: null, delta: null, secondaryPlayer: null, secondaryDelta: null, createdAt: now };
+      state.isSaving = true; render();
+      try {
+        const b = writeBatch(db);
+        b.set(doc(db, col, id), docData);
+        b.set(doc(db, "game", "state"), { scores: { ...state.scores }, lastUndo: undo, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc(existing ? "item_edited" : "item_added", { category: cat, itemTitle: docData.title }));
+        await b.commit(); toast(t.tSaved); return true;
+      } catch (e) { console.error(e); toast(t.tErr); return false; }
+      finally { state.isSaving = false; render(); }
+    }
+
+    async function togglePaid(item) {
+      const t = T[state.lang], now = Date.now(), nextPaid = !item.paid;
+      const { id, ...rest } = item;
+      const undo = { actionType: "reward_paid_toggled", scores: { ...state.scores }, restoredItem: item, descriptionTitle: item.title, targetPlayer: null, delta: null, secondaryPlayer: null, secondaryDelta: null, createdAt: now };
+      state.isSaving = true; render();
+      try {
+        const b = writeBatch(db);
+        b.set(doc(db, "rewards", id), { ...rest, paid: nextPaid, updatedAt: now });
+        b.set(doc(db, "game", "state"), { scores: { ...state.scores }, lastUndo: undo, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc("reward_paid_toggled", { category: "reward", itemTitle: item.title, note: nextPaid ? "paid" : "unpaid" }));
+        await b.commit(); toast(nextPaid ? t.aPaid : t.aUnpaid);
+      } catch (e) { console.error(e); toast(t.tErr); }
+      finally { state.isSaving = false; render(); }
+    }
+
+    async function deleteItem(item) {
+      const t = T[state.lang], now = Date.now();
+      const undo = { actionType: "item_deleted", scores: { ...state.scores }, restoredItem: item, descriptionTitle: item.title, targetPlayer: null, delta: null, secondaryPlayer: null, secondaryDelta: null, createdAt: now };
+      state.isSaving = true; render();
+      try {
+        const b = writeBatch(db);
+        b.delete(doc(db, CAT_COL[item.category], item.id));
+        b.set(doc(db, "game", "state"), { scores: { ...state.scores }, lastUndo: undo, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc("item_deleted", { category: item.category, itemTitle: item.title }));
+        await b.commit(); toast(t.tDel);
+      } catch (e) { console.error(e); toast(t.tErr); }
+      finally { state.isSaving = false; render(); }
+    }
+
+    async function applyItem(item, target) {
+      const t = T[state.lang], now = Date.now();
+      const other = target === "melissa" ? "samuel" : "melissa";
+      const delta = item.category === "challenge" ? item.points : -item.points;
+      const secDelta = item.category === "challenge" && item.losePoints > 0 ? item.losePoints : null;
+      const secPlayer = secDelta ? other : null;
+      const type = item.category === "challenge" ? "challenge_awarded" : item.category === "reward" ? "reward_redeemed" : "penalty_applied";
+      const next = { ...state.scores, [target]: state.scores[target] + delta };
+      if (secPlayer && secDelta) next[secPlayer] += secDelta;
+      const undo = { actionType: type, scores: { ...state.scores }, descriptionTitle: item.title, targetPlayer: target, delta, secondaryPlayer: secPlayer, secondaryDelta: secDelta, createdAt: now };
+      state.isSaving = true; render();
+      try {
+        const b = writeBatch(db);
+        b.set(doc(db, "game", "state"), { scores: next, lastUndo: undo, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc(type, { targetPlayer: target, delta, secondaryPlayer: secPlayer, secondaryDelta: secDelta, category: item.category, itemTitle: item.title }));
+        await b.commit();
+        if (item.category !== "penalty") fireConfetti();
+        popScore(target); if (secPlayer) popScore(secPlayer);
+        toast(`${delta > 0 ? "+" : "−"}${Math.abs(delta)} ${t.pts} · ${target === "melissa" ? "Melissa" : "Samuel"}`);
+      } catch (e) { console.error(e); toast(t.tErr); }
+      finally { state.isSaving = false; render(); }
+    }
+
+    async function undoLast() {
+      const t = T[state.lang], u = state.lastUndo; if (!u) return;
+      const now = Date.now(); state.isSaving = true; render();
+      try {
+        const b = writeBatch(db);
+        if (u.actionType === "item_added" && u.removedItemId && u.removedItemCategory) b.delete(doc(db, CAT_COL[u.removedItemCategory], u.removedItemId));
+        else if (["item_deleted","item_edited","reward_paid_toggled"].includes(u.actionType) && u.restoredItem) {
+          const { id, ...rest } = u.restoredItem; b.set(doc(db, CAT_COL[u.restoredItem.category], id), rest);
+        }
+        b.set(doc(db, "game", "state"), { scores: { melissa: u.scores.melissa ?? 0, samuel: u.scores.samuel ?? 0 }, lastUndo: null, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc("undo", {
+          targetPlayer: u.targetPlayer ?? null, delta: typeof u.delta === "number" ? -u.delta : null,
+          secondaryPlayer: u.secondaryPlayer ?? null, secondaryDelta: typeof u.secondaryDelta === "number" ? -u.secondaryDelta : null,
+          category: u.removedItemCategory ?? u.restoredItem?.category ?? null, itemTitle: u.descriptionTitle ?? null
+        }));
+        await b.commit(); toast(t.tUndo);
+      } catch (e) { console.error(e); toast(t.tErr); }
+      finally { state.isSaving = false; render(); }
+    }
+
+    async function resetGame(mode) {
+      const t = T[state.lang], now = Date.now(); state.isSaving = true; render();
+      try {
+        if (mode === "all") {
+          const refs = [...state.challenges.map((x) => doc(db, "challenges", x.id)), ...state.rewards.map((x) => doc(db, "rewards", x.id)), ...state.penalties.map((x) => doc(db, "penalties", x.id))];
+          for (let i = 0; i < refs.length; i += 400) { const cb = writeBatch(db); refs.slice(i, i + 400).forEach((r) => cb.delete(r)); await cb.commit(); }
+        }
+        const b = writeBatch(db);
+        b.set(doc(db, "game", "state"), { scores: { melissa: 0, samuel: 0 }, lastUndo: null, updatedAt: now, updatedBy: state.user.email, updatedByName: state.user.name });
+        b.set(doc(db, "history", makeId("his")), hDoc(mode === "all" ? "reset_all" : "reset_scores", { note: `M:${state.scores.melissa} → 0, S:${state.scores.samuel} → 0` }));
+        await b.commit(); toast(t.tReset);
+      } catch (e) { console.error(e); toast(t.tErr); }
+      finally { state.isSaving = false; render(); }
+    }
+
+    const closeModal = () => { document.getElementById("modal-root").innerHTML = ""; };
+    function openItemModal(cat, existing = null) {
+      const t = T[state.lang];
+      let freq = existing?.frequency ?? "weekly";
+      const root = document.getElementById("modal-root");
+      root.innerHTML = `
+        <div class="overlay" id="ov"><div class="modal">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border)">
+            <h2 class="font-display" style="font-size:20px;font-weight:700">${esc(existing ? t.edit : (cat === "challenge" ? t.addCh : cat === "reward" ? t.addRe : t.addPe))}</h2>
+            <button type="button" id="mc" style="font-size:22px;color:rgba(245,232,215,0.6)">&times;</button>
+          </div>
+          <p style="font-size:12px;color:rgba(245,232,215,0.65);margin-top:10px">${esc(t.reqNotice)}</p>
+          <form id="if" novalidate style="margin-top:12px">
+            <div style="display:grid;grid-template-columns:70px 1fr;gap:10px">
+              <div><label style="font-size:12px;font-weight:600">${esc(t.iconLbl)}</label><input id="f-em" class="input" maxlength="8" value="${esc(existing?.emoji ?? DEF_EMOJI[cat])}" style="text-align:center;font-size:20px;margin-top:4px" /></div>
+              <div style="${cat === "challenge" ? "display:grid;grid-template-columns:1fr 1fr;gap:8px" : ""}">
+                <div><label style="font-size:12px;font-weight:600">${esc(cat === "challenge" ? t.winLbl : t.ptsLbl)}</label><input id="f-pts" type="number" min="1" max="10000" value="${existing?.points ?? 10}" class="input tabular" style="font-weight:700;margin-top:4px" /></div>
+                ${cat === "challenge" ? `<div><label style="font-size:12px;font-weight:600">${esc(t.loseLbl)}</label><input id="f-lpts" type="number" min="0" max="10000" value="${existing?.losePoints ?? 0}" class="input tabular" style="font-weight:700;margin-top:4px" /></div>` : ""}
+              </div>
+            </div>
+            ${cat === "challenge" ? `<div style="margin-top:10px"><span style="font-size:12px;font-weight:600">${esc(t.freqLbl)}</span><div class="freq-grid">${["anytime","daily","weekly","monthly"].map((f) => `<button type="button" class="freq-btn ${freq === f ? "active" : ""}" data-fq="${f}">${esc(t.freq[f])}</button>`).join("")}</div></div>` : ""}
+            ${["pt","en","tl"].map((l) => `
+              <div class="lang-box">
+                <div style="font-size:12px;font-weight:700">${l === "pt" ? "Português" : l === "en" ? "English" : "Filipino"}</div>
+                <input id="ti-${l}" class="input" maxlength="120" value="${esc(existing?.title?.[l] ?? "")}" placeholder="${l === "pt" ? "Título em português" : l === "en" ? "Title in English" : "Pamagat sa Filipino"}" />
+                <input id="de-${l}" class="input" maxlength="240" value="${esc(existing?.description?.[l] ?? "")}" placeholder="${l === "pt" ? "Descrição (opcional)" : l === "en" ? "Description (optional)" : "Paglalarawan (opsyonal)"}" />
+              </div>
+            `).join("")}
+            <div id="fe" class="alert-error hidden"></div>
+            <div class="row-2" style="margin-top:16px">
+              <button type="button" class="btn btn-ghost" id="mcan">${esc(t.cancel)}</button>
+              <button type="submit" class="btn ${cat === "penalty" ? "btn-danger" : "btn-cream"}">${esc(t.save)}</button>
+            </div>
+          </form>
+        </div></div>`;
+      root.querySelector("#mc").onclick = closeModal;
+      root.querySelector("#mcan").onclick = closeModal;
+      root.querySelector("#ov").onclick = (e) => { if (e.target.id === "ov") closeModal(); };
+      root.querySelectorAll("[data-fq]").forEach((b) => b.onclick = () => {
+        freq = b.dataset.fq;
+        root.querySelectorAll("[data-fq]").forEach((x) => x.classList.toggle("active", x.dataset.fq === freq));
+      });
+      root.querySelector("#if").onsubmit = async (e) => {
+        e.preventDefault();
+        const err = root.querySelector("#fe");
+        const pts = Number(root.querySelector("#f-pts").value);
+        const lpts = cat === "challenge" ? Number(root.querySelector("#f-lpts").value) : 0;
+        const title = { pt: root.querySelector("#ti-pt").value.trim(), en: root.querySelector("#ti-en").value.trim(), tl: root.querySelector("#ti-tl").value.trim() };
+        const desc = { pt: root.querySelector("#de-pt").value.trim(), en: root.querySelector("#de-en").value.trim(), tl: root.querySelector("#de-tl").value.trim() };
+        if (!Number.isInteger(pts) || pts < 1 || pts > 10000) { err.textContent = t.errPts; err.classList.remove("hidden"); return; }
+        if (!title.pt || !title.en || !title.tl) { err.textContent = t.errTitle; err.classList.remove("hidden"); return; }
+        const anyD = desc.pt || desc.en || desc.tl;
+        if (anyD && (!desc.pt || !desc.en || !desc.tl)) { err.textContent = t.errDesc; err.classList.remove("hidden"); return; }
+        const ok = await saveItem(cat, { emoji: root.querySelector("#f-em").value.trim() || DEF_EMOJI[cat], title, description: desc, points: pts, losePoints: Math.max(0, lpts || 0), frequency: freq }, existing);
+        if (ok) closeModal();
+      };
+    }
+
+    function openConfirm(title, body, okLabel, onOk, danger = false) {
+      const t = T[state.lang];
+      const root = document.getElementById("modal-root");
+      root.innerHTML = `<div class="overlay" id="ov"><div class="modal"><h2 class="font-display" style="font-size:20px;font-weight:700">${esc(title)}</h2><p style="margin-top:8px;font-size:14px;color:rgba(245,232,215,0.75)">${esc(body)}</p><div class="row-2" style="margin-top:18px"><button type="button" class="btn btn-ghost" id="mcan">${esc(t.cancel)}</button><button type="button" class="btn ${danger ? "btn-danger" : "btn-cream"}" id="mok">${esc(okLabel)}</button></div></div></div>`;
+      root.querySelector("#mcan").onclick = closeModal;
+      root.querySelector("#ov").onclick = (e) => { if (e.target.id === "ov") closeModal(); };
+      root.querySelector("#mok").onclick = async () => { closeModal(); await onOk(); };
+    }
+
+    function openReset() {
+      const t = T[state.lang]; let mode = "all";
+      const root = document.getElementById("modal-root");
+      const paint = () => {
+        root.innerHTML = `<div class="overlay" id="ov"><div class="modal"><h2 class="font-display" style="font-size:20px;font-weight:700">${esc(t.resetTitle)}</h2><p style="margin-top:6px;font-size:14px;color:rgba(245,232,215,0.75)">${esc(t.resetBody)}</p><button type="button" class="btn ${mode === "all" ? "btn-danger" : "btn-ghost"}" id="ra" style="width:100%;margin-top:12px">${esc(t.rAll)}</button><button type="button" class="btn ${mode === "scores" ? "btn-cream" : "btn-ghost"}" id="rs" style="width:100%;margin-top:8px">${esc(t.rScores)}</button><div class="row-2" style="margin-top:16px"><button type="button" class="btn btn-ghost" id="mcan">${esc(t.cancel)}</button><button type="button" class="btn btn-danger" id="mok">${esc(t.ok)}</button></div></div></div>`;
+        root.querySelector("#ra").onclick = () => { mode = "all"; paint(); };
+        root.querySelector("#rs").onclick = () => { mode = "scores"; paint(); };
+        root.querySelector("#mcan").onclick = closeModal;
+        root.querySelector("#ov").onclick = (e) => { if (e.target.id === "ov") closeModal(); };
+        root.querySelector("#mok").onclick = async () => { closeModal(); await resetGame(mode); };
+      };
+      paint();
+    }
+
+    function descH(h, t) {
+      const target = h.targetPlayer === "melissa" ? "Melissa" : h.targetPlayer === "samuel" ? "Samuel" : "";
+      const sec = h.secondaryPlayer === "melissa" ? "Melissa" : h.secondaryPlayer === "samuel" ? "Samuel" : "";
+      const cat = h.category === "challenge" ? t.cCh : h.category === "reward" ? t.cRe : h.category === "penalty" ? t.cPe : "";
+      switch (h.type) {
+        case "challenge_awarded": return t.aCh(target, sec, h.secondaryDelta);
+        case "reward_redeemed": return t.aRe(target);
+        case "penalty_applied": return t.aPe(target);
+        case "item_added": return t.aAdd(cat);
+        case "item_edited": return t.aEd(cat);
+        case "item_deleted": return t.aDel(cat);
+        case "reward_paid_toggled": return h.note === "paid" ? t.aPaid : t.aUnpaid;
+        case "undo": return t.aUndo;
+        case "reset_scores": return t.aRs;
+        case "reset_all": return t.aRa;
+        default: return h.type;
+      }
+    }
+
+    const langHtml = () => `<div class="lang-group">${["pt","en","tl"].map((l) => `<button type="button" class="lang-btn ${state.lang === l ? "active" : ""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}</div>`;
+
+    function render() {
+      const root = document.getElementById("app"), t = T[state.lang];
+      if (!state.authReady) { root.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:14px;color:rgba(245,232,215,0.7)">${esc(t.loading)}</div>`; return; }
+
+      if (!state.user) {
+        root.innerHTML = `
+          <header class="header"><div class="header-inner"><span class="brand">${esc(t.appName)}</span>${langHtml()}</div></header>
+          <main class="login-wrap"><div class="login-card glass-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><div class="avatars"><div class="avatar-m">🐝</div><div class="avatar-s">🐼</div></div><span style="font-size:12px;color:rgba(245,232,215,0.6)">${esc(t.privatePortal)}</span></div>
+            <h1 class="font-display" style="font-size:28px;font-weight:700">${esc(t.loginTitle)}</h1>
+            <p style="margin-top:6px;font-size:14px;color:rgba(245,232,215,0.7)">${esc(t.loginSub)}</p>
+            ${state.unauthorizedEmail ? `<div class="alert-error"><strong>${esc(t.deniedTitle)}</strong><br/>${esc(t.deniedBody)}<br/><small>${esc(state.unauthorizedEmail)}</small></div>` : ""}
+            <div id="le" class="alert-error hidden"></div>
+            <form id="lf" style="margin-top:18px">
+              <label style="font-size:13px;font-weight:600">${esc(t.email)}</label><input id="lem" type="email" class="input" style="margin:6px 0 14px" autocomplete="email" required />
+              <label style="font-size:13px;font-weight:600">${esc(t.pass)}</label><input id="lpa" type="password" class="input" style="margin-top:6px" autocomplete="current-password" required />
+              <button id="lbt" type="submit" class="btn btn-cream" style="width:100%;margin-top:18px;min-height:48px">${esc(t.signIn)}</button>
+            </form>
+            <p style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:rgba(245,232,215,0.55);text-align:center">${esc(t.privateNotice)}</p>
+          </div></main>`;
+        root.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => setLang(b.dataset.lang));
+        root.querySelector("#lf").onsubmit = async (e) => {
+          e.preventDefault(); const err = root.querySelector("#le"), bt = root.querySelector("#lbt");
+          state.unauthorizedEmail = null; err.classList.add("hidden"); bt.disabled = true; bt.textContent = t.signingIn;
+          try { await signInWithEmailAndPassword(auth, root.querySelector("#lem").value.trim(), root.querySelector("#lpa").value); }
+          catch (ex) { err.textContent = ["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(ex.code) ? t.badCreds : t.authErr; err.classList.remove("hidden"); }
+          finally { bt.disabled = false; bt.textContent = t.signIn; }
+        };
+        return;
+      }
+
+      const sync = syncStatus();
+      const sText = sync === "synced" ? t.syncSynced : sync === "saving" ? t.syncSaving : sync === "offline" ? t.syncOffline : sync === "error" ? t.syncError : t.syncConnecting;
+      const m = state.scores.melissa, s = state.scores.samuel, diff = Math.abs(m - s);
+      const leader = m > s ? "melissa" : s > m ? "samuel" : "tie";
+      const totalPos = Math.max(m, 0) + Math.max(s, 0);
+      const pctM = totalPos === 0 ? 50 : Math.round((Math.max(m, 0) / totalPos) * 100);
+      const tabs = [["scoreboard", t.tabScore],["challenges", t.tabCh],["rewards", t.tabRe],["penalties", t.tabPe],["history", t.tabHi]];
+
+      let body = state.fsError ? `<div class="alert-error" style="margin-top:0;margin-bottom:16px">${esc(t.fsErr)}</div>` : "";
+      if (state.tab === "scoreboard") {
+        const rec = state.history.slice(0, 5);
+        body += `
+          <div class="score-grid">
+            <div class="score-card-m"><div class="emoji-box">🐝</div><h2 class="font-display" style="font-size:22px;font-weight:700">Melissa</h2><div id="score-melissa" class="score-num tabular">${m}</div><div style="font-size:11px;font-weight:700;opacity:0.6;margin-top:4px;text-transform:uppercase">${esc(t.pts)}</div></div>
+            <div class="score-card-s"><div class="emoji-box">🐼</div><h2 class="font-display" style="font-size:22px;font-weight:700">Samuel</h2><div id="score-samuel" class="score-num tabular">${s}</div><div style="font-size:11px;font-weight:700;opacity:0.6;margin-top:4px;text-transform:uppercase">${esc(t.pts)}</div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-meta tabular"><span style="color:var(--bee-light)">🐝 ${pctM}%</span><span>${100 - pctM}% 🐼</span></div>
+            <div class="progress-track"><div class="progress-m" style="width:${pctM}%"></div><div class="progress-s" style="width:${100 - pctM}%"></div></div>
+            <p style="text-align:center;font-size:13px;color:rgba(245,232,215,0.82);margin-top:10px">${leader === "tie" ? esc(t.tied) : `${esc(t.ahead(leader === "melissa" ? "Melissa" : "Samuel", diff))} ${leader === "melissa" ? "🐝" : "🐼"}`}</p>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-card glass-card"><button type="button" data-tab="challenges" style="text-align:left"><div style="font-size:12px;font-weight:600;color:var(--emerald)">${esc(t.tabCh)}</div><div class="font-display tabular" style="font-size:24px;font-weight:700">${state.challenges.length}</div></button><button type="button" class="btn btn-ghost" data-add="challenge" style="width:42px;padding:0">＋</button></div>
+            <div class="summary-card glass-card"><button type="button" data-tab="rewards" style="text-align:left"><div style="font-size:12px;font-weight:600;color:var(--amber)">${esc(t.tabRe)}</div><div class="font-display tabular" style="font-size:24px;font-weight:700">${state.rewards.length}</div></button><button type="button" class="btn btn-ghost" data-add="reward" style="width:42px;padding:0">＋</button></div>
+            <div class="summary-card glass-card"><button type="button" data-tab="penalties" style="text-align:left"><div style="font-size:12px;font-weight:600;color:#fda4af">${esc(t.tabPe)}</div><div class="font-display tabular" style="font-size:24px;font-weight:700">${state.penalties.length}</div></button><button type="button" class="btn btn-ghost" data-add="penalty" style="width:42px;padding:0">＋</button></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost" id="btn-undo" ${state.lastUndo ? "" : "disabled"}>↩ ${esc(state.lastUndo ? t.undo : t.noUndo)}</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset">↻ ${esc(t.reset)}</button>
+          </div>
+          <div class="glass-card" style="border-radius:18px;overflow:hidden;margin-top:20px">
+            <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">${esc(t.recent)}</strong>${state.history.length ? `<button type="button" data-tab="history" style="font-size:12px;font-weight:600;color:rgba(245,232,215,0.7)">${esc(t.viewAll)}</button>` : ""}</div>
+            ${rec.length ? `<ul class="list-divide">${rec.map((h) => `<li class="history-row"><div style="min-width:0"><div style="font-size:14px">${esc(descH(h, t))}${h.itemTitle?.[state.lang] ? ` · ${esc(h.itemTitle[state.lang])}` : ""}</div><div style="font-size:12px;color:rgba(245,232,215,0.55);margin-top:2px">${esc(h.actorName)} · ${esc(fmtDate(h.timestamp))}</div></div><span class="font-display tabular" style="font-size:14px;font-weight:700;color:${h.delta === null ? "rgba(245,232,215,0.5)" : h.delta > 0 ? "var(--emerald)" : "#fda4af"}">${h.delta === null ? "—" : h.delta > 0 ? `+${h.delta}` : `−${Math.abs(h.delta)}`}</span></li>`).join("")}</ul>` : `<div style="padding:26px;text-align:center;font-size:13px;color:rgba(245,232,215,0.55)">${esc(t.noRecent)}</div>`}
+          </div>`;
+      } else if (["challenges","rewards","penalties"].includes(state.tab)) {
+        const cat = state.tab === "challenges" ? "challenge" : state.tab === "rewards" ? "reward" : "penalty";
+        const items = state[state.tab];
+        const title = cat === "challenge" ? t.chTitle : cat === "reward" ? t.reTitle : t.peTitle;
+        const sub = cat === "challenge" ? t.chSub : cat === "reward" ? t.reSub : t.peSub;
+        const addLbl = cat === "challenge" ? t.addCh : cat === "reward" ? t.addRe : t.addPe;
+        const emptyLbl = cat === "challenge" ? t.emptyCh : cat === "reward" ? t.emptyRe : t.emptyPe;
+        body += `
+          <div class="glass-card" style="border-radius:14px;padding:10px 16px;display:flex;justify-content:space-between;font-size:14px;margin-bottom:16px">
+            <span>🐝 <span style="color:var(--bee-light)">Melissa</span> <strong class="font-display tabular">${m} ${esc(t.pts)}</strong></span>
+            <span><strong class="font-display tabular">${s} ${esc(t.pts)}</strong> <span style="color:rgba(245,232,215,0.8)">Samuel</span> 🐼</span>
+          </div>
+          <h2 class="font-display" style="font-size:26px;font-weight:700">${esc(title)}</h2>
+          <p style="font-size:14px;color:rgba(245,232,215,0.7);margin-top:4px">${esc(sub)}</p>
+          ${items.length === 0 ? `<div class="empty-box">${esc(emptyLbl)}</div>` : `<div class="items-grid">${items.map((it) => {
+            const tit = it.title[state.lang] || it.title.en || it.title.pt || it.title.tl;
+            const dsc = it.description?.[state.lang] || "";
+            const sel = state.penaltySel[it.id] || "melissa";
+            return `
+              <article class="item-card glass-card ${cat === "penalty" ? "penalty" : ""} ${it.paid ? "paid" : ""}">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+                    <div style="display:flex;gap:10px;min-width:0">
+                      <span style="font-size:24px;line-height:1">${esc(it.emoji)}</span>
+                      <div style="min-width:0">
+                        <h3 class="font-display" style="font-size:17px;font-weight:700">${esc(tit)}</h3>
+                        ${cat === "challenge" ? `<div style="font-size:12px;color:rgba(245,232,215,0.62);margin-top:2px">${esc(t.winLose(t.freq[it.frequency] || t.freq.anytime, it.points, it.losePoints || 0))}</div>` : ""}
+                      </div>
+                    </div>
+                    ${cat !== "challenge" ? `<span class="font-display tabular" style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:10px;white-space:nowrap;border:1px solid ${cat === "penalty" ? "var(--rose-border)" : "var(--border)"};background:${cat === "penalty" ? "var(--rose-soft)" : "rgba(31,22,33,0.7)"};color:${cat === "penalty" ? "#fecdd3" : "var(--panda-light)"}">${cat === "penalty" ? "−" : ""}${it.points} ${esc(t.pts)}</span>` : ""}
+                  </div>
+                  ${dsc ? `<p style="font-size:13px;color:rgba(245,232,215,0.72);margin-top:8px">${esc(dsc)}</p>` : ""}
+                  ${cat === "reward" && it.paid ? `<p style="font-size:12px;font-weight:700;color:var(--emerald);margin-top:8px">✓ ${esc(t.paid)}</p>` : ""}
+                </div>
+                ${cat === "challenge" ? `<div class="row-2"><button type="button" class="btn btn-tap btn-pink" data-apply="${it.id}" data-cat="${cat}" data-target="melissa">🐝 Melissa</button><button type="button" class="btn btn-tap btn-cream" data-apply="${it.id}" data-cat="${cat}" data-target="samuel">🐼 Samuel</button></div>`
+                  : cat === "reward" ? `<div class="row-2"><button type="button" class="btn btn-tap btn-pink" data-apply="${it.id}" data-cat="${cat}" data-target="melissa">🐝 ${esc(t.redeem)}</button><button type="button" class="btn btn-tap btn-cream" data-apply="${it.id}" data-cat="${cat}" data-target="samuel">🐼 ${esc(t.redeem)}</button></div>`
+                  : `<div><div style="font-size:11px;color:rgba(245,232,215,0.65);margin-bottom:6px">${esc(t.whoPen)}</div><div class="row-3"><button type="button" class="sel btn-tap ${sel === "melissa" ? "active-m" : ""}" data-psel="${it.id}" data-target="melissa">🐝 Melissa</button><button type="button" class="sel btn-tap ${sel === "samuel" ? "active-s" : ""}" data-psel="${it.id}" data-target="samuel">🐼 Samuel</button><button type="button" class="btn btn-tap btn-danger" data-apply="${it.id}" data-cat="${cat}" data-target="${sel}">${esc(t.apply)}</button></div></div>`}
+                <div class="meta-row">
+                  ${cat === "reward" ? `<button type="button" data-paid="${it.id}" style="color:var(--emerald);font-weight:600">${esc(it.paid ? t.unmarkPaid : t.markPaid)}</button>` : `<span style="color:rgba(245,232,215,0.45)">${esc(t.by(it.createdByName))}</span>`}
+                  <div style="display:flex;gap:12px">
+                    <button type="button" data-edit="${it.id}" data-cat="${cat}" style="color:rgba(245,232,215,0.6)">${esc(t.edit)}</button>
+                    <button type="button" data-del="${it.id}" data-cat="${cat}" style="color:rgba(245,232,215,0.6)">${esc(t.del)}</button>
+                  </div>
+                </div>
+              </article>`;
+          }).join("")}</div>`}
+          <button type="button" class="btn-dashed btn-tap ${cat === "penalty" ? "btn-dashed-danger" : ""}" data-add="${cat}">＋ ${esc(addLbl)}</button>`;
+      } else {
+        const list = state.history.filter((h) => {
+          if (state.historyFilter === "all") return true;
+          if (state.historyFilter === "points") return ["challenge_awarded","reward_redeemed","penalty_applied"].includes(h.type);
+          if (state.historyFilter === "items") return ["item_added","item_edited","item_deleted","reward_paid_toggled"].includes(h.type);
+          return ["undo","reset_scores","reset_all"].includes(h.type);
+        });
+        body += `
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+            <div><h2 class="font-display" style="font-size:26px;font-weight:700">${esc(t.hiTitle)}</h2><p style="font-size:14px;color:rgba(245,232,215,0.7);margin-top:4px">${esc(t.hiSub)}</p></div>
+            <div class="lang-group">${[["all",t.fAll],["points",t.fPts],["items",t.fIt],["system",t.fSys]].map(([id,l]) => `<button type="button" class="lang-btn ${state.historyFilter === id ? "active" : ""}" data-hf="${id}">${esc(l)}</button>`).join("")}</div>
+          </div>
+          ${list.length ? `<div class="glass-card" style="border-radius:18px;overflow:hidden;margin-top:16px"><ul class="list-divide">${list.map((h) => `<li class="history-row"><div style="min-width:0"><div style="font-size:14px;font-weight:500">${esc(descH(h, t))}</div>${h.itemTitle?.[state.lang] ? `<div style="font-size:13px;color:rgba(245,232,215,0.7);margin-top:2px">${esc(h.itemTitle[state.lang])}</div>` : ""}<div style="font-size:12px;color:rgba(245,232,215,0.52);margin-top:4px">${esc(h.actorName)} · ${esc(fmtDate(h.timestamp))}</div></div><span class="font-display tabular" style="font-size:14px;font-weight:700;white-space:nowrap;color:${h.delta === null ? "rgba(245,232,215,0.45)" : h.delta > 0 ? "var(--emerald)" : h.type === "reward_redeemed" ? "var(--amber)" : "#fda4af"}">${h.delta === null ? "—" : h.delta > 0 ? `+${h.delta} ${t.pts}` : `−${Math.abs(h.delta)} ${t.pts}`}</span></li>`).join("")}</ul></div>` : `<div class="empty-box">${esc(t.emptyHi)}</div>`}`;
+      }
+
+      root.innerHTML = `
+        <header class="header"><div class="header-inner">
+          <div class="brand-row"><span class="brand">${esc(t.appName)}</span><span class="sync-badge sync-${sync}">● ${esc(sText)}</span></div>
+          <div class="header-right">${langHtml()}<button type="button" class="signout-btn" id="btn-so">${esc(t.signOut)}</button></div>
+        </div></header>
+        <nav class="desktop-nav"><div class="desktop-nav-inner">${tabs.map(([id,l]) => `<button type="button" class="dtab ${state.tab === id ? "active" : ""}" data-tab="${id}">${esc(l)}</button>`).join("")}</div></nav>
+        <main class="main">${body}</main>
+        <nav class="mobile-nav">${tabs.map(([id,l]) => `<button type="button" class="mtab ${state.tab === id ? "active" : ""}" data-tab="${id}">${esc(l)}</button>`).join("")}</nav>`;
+
+      root.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => setLang(b.dataset.lang));
+      root.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+      root.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => openItemModal(b.dataset.add));
+      root.querySelectorAll("[data-hf]").forEach((b) => b.onclick = () => { state.historyFilter = b.dataset.hf; render(); });
+      root.querySelector("#btn-so").onclick = async () => { detach(); await signOut(auth); };
+      const uBtn = root.querySelector("#btn-undo"); if (uBtn) uBtn.onclick = () => openConfirm(t.undoTitle, t.undoBody, t.undo, undoLast);
+      const rBtn = root.querySelector("#btn-reset"); if (rBtn) rBtn.onclick = () => openReset();
+      root.querySelectorAll("[data-psel]").forEach((b) => b.onclick = () => { state.penaltySel[b.dataset.psel] = b.dataset.target; render(); });
+      root.querySelectorAll("[data-paid]").forEach((b) => b.onclick = () => { const it = state.rewards.find((x) => x.id === b.dataset.paid); if (it) togglePaid(it); });
+      root.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => { const it = state[CAT_COL[b.dataset.cat]].find((x) => x.id === b.dataset.edit); if (it) openItemModal(b.dataset.cat, it); });
+      root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { const it = state[CAT_COL[b.dataset.cat]].find((x) => x.id === b.dataset.del); if (it) openConfirm(t.delTitle, t.delBody(it.title[state.lang] || it.title.en), t.del, () => deleteItem(it), true); });
+      root.querySelectorAll("[data-apply]").forEach((b) => b.onclick = () => {
+        const it = state[CAT_COL[b.dataset.cat]].find((x) => x.id === b.dataset.apply); if (!it) return;
+        const target = b.dataset.target;
+        if (it.category === "reward" && state.scores[target] < it.points) openConfirm(t.shortTitle, t.shortBody(target === "melissa" ? "Melissa" : "Samuel", it.points, state.scores[target]), t.redeem, () => applyItem(it, target));
+        else applyItem(it, target);
+      });
+    }
+
+    onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) { detach(); state.user = null; state.authReady = true; render(); return; }
+      const allowed = pFromEmail(fbUser.email);
+      if (!allowed) { detach(); state.user = null; state.unauthorizedEmail = fbUser.email || "unknown"; state.authReady = true; render(); try { await signOut(auth); } catch {} return; }
+      state.unauthorizedEmail = null; state.user = { uid: fbUser.uid, playerId: allowed.id, name: allowed.name, email: allowed.email }; state.authReady = true;
+      const now = Date.now();
+      setDoc(doc(db, "players", fbUser.uid), { uid: fbUser.uid, name: allowed.name, email: allowed.email, preferredLang: state.lang, lastSeenAt: now, updatedAt: now }, { merge: true }).catch(() => {});
+      attach(); render();
+    });
+  </script>
+</body>
+</html>

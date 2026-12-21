@@ -1,0 +1,6 @@
+{
+  "name": "Samuel & Melissa",
+  "description": "Private real-time couples points game for Samuel and Melissa with trilingual support (PT, EN, TL), challenges, rewards, penalties, and full audit history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
