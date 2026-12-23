@@ -2,14 +2,14 @@
   "name": "Samuel & Melissa",
   "short_name": "S & M",
   "description": "Private real-time couples points game for Samuel and Melissa.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#261b29",
   "theme_color": "#261b29",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
